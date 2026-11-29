@@ -65,9 +65,6 @@ let
       doCheck = false;
     });
 
-  # Console's test terminal and its k7 runner use the Matrix 0.2 API.
-  matrix_0_2 = oself.matrix.override { mosaic = osuper.mosaic; };
-
   # Keep explicit older versions and the fallback for OCaml before 4.14.
   updateOCamlformat =
     package:
@@ -751,14 +748,12 @@ with oself;
 
   confero = callPackage ./confero { };
 
-  console = (osuper.console.override { matrix = matrix_0_2; }).overrideAttrs (old: {
+  console = osuper.console.overrideAttrs (old: {
     propagatedBuildInputs = old.propagatedBuildInputs ++ [
       cmdliner
       logs
     ];
   });
-
-  console-eio = osuper.console-eio.override { matrix = matrix_0_2; };
 
   cookie = callPackage ./cookie { };
 
@@ -883,8 +878,6 @@ with oself;
       dns-client-mirage
     ];
   };
-
-  dose3 = disableTests osuper.dose3;
 
   dream-html = callPackage ./dream-html { };
   dream =
@@ -1167,14 +1160,6 @@ with oself;
     };
   };
 
-  fix = osuper.fix.overrideAttrs (_: {
-    version = "20261126";
-    src = fetchurl {
-      url = "https://gitlab.inria.fr/fpottier/fix/-/archive/20261126/archive.tar.gz";
-      hash = "sha256-xf4df71PnmUD45lm4YDSz6YZ6hTkuCdFwQChf9XIyik=";
-    };
-  });
-
   ff-pbt = osuper.ff-pbt.overrideAttrs (o: {
     propagatedBuildInputs = o.propagatedBuildInputs ++ [ alcotest ];
   });
@@ -1210,13 +1195,6 @@ with oself;
       inherit (ocaml.meta) platforms;
     };
   };
-
-  gettext-camomile = osuper.gettext-camomile.overrideAttrs (_: {
-    propagatedBuildInputs = [
-      camomile
-      ocaml_gettext
-    ];
-  });
 
   gitlab-unix = disableTests osuper.gitlab-unix;
 
@@ -1537,8 +1515,6 @@ with oself;
         --replace-fail $'&#27;[1mFile &quot;alcotest/junit_alcotest.ml&quot;, line 22, character 6:\n&#27;[0m' ""
     '';
   });
-
-  k7 = osuper.k7.override { matrix = matrix_0_2; };
 
   mariadb = osuper.mariadb.overrideAttrs (old: {
     minimalOCamlVersion = "4.11";
@@ -2138,37 +2114,6 @@ with oself;
       mirage-sleep
     ];
   });
-
-  mldoc =
-    let
-      angstrom' = angstrom.overrideAttrs (attrs: {
-        patches = (attrs.patches or [ ]) ++ [
-          (fetchpatch {
-            url = "https://github.com/logseq/angstrom/commit/bbe36c99c13678937d4c983a427e02a733d6cc24.patch";
-            sha256 = "sha256-RapY1QJ8U0HOqJ9TFDnCYB4tFLFuThESzdBZqjYuDUA=";
-          })
-        ];
-      });
-      uri' = uri.override { angstrom = angstrom'; };
-    in
-    osuper.mldoc.overrideAttrs (o: {
-      buildInputs = [
-        cmdliner
-        core
-        core_bench
-        core_unix
-        js_of_ocaml
-        js_of_ocaml-ppx
-        lwt
-      ];
-      propagatedBuildInputs = [
-        angstrom'
-        uri'
-        yojson
-        ppx_deriving_yojson
-        xmlm
-      ];
-    });
 
   minisat = osuper.minisat.overrideAttrs (_: {
     NIX_CFLAGS_COMPILE = lib.optionalString stdenv.hostPlatform.isDarwin "-I${lib.getDev libcxx}/include/c++/v1";
