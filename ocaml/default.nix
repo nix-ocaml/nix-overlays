@@ -65,6 +65,17 @@ let
       doCheck = false;
     });
 
+  # ocaml-git still uses the Carton 0.7 API.
+  carton_0_7 = osuper.carton.overrideAttrs (_: {
+    version = "0.7.2";
+    src = builtins.fetchurl {
+      url = "https://github.com/robur-coop/carton/releases/download/0.7.2/carton-0.7.2.tbz";
+      sha256 = "14mndljn8a375mgb4r83ynqa17kca5sxkj8gv5ycxn2d8iamhya6";
+    };
+    patches = [ ];
+  });
+  carton_lwt_0_7 = osuper.carton-lwt.override { carton = carton_0_7; };
+
   # Keep explicit older versions and the fallback for OCaml before 4.14.
   updateOCamlformat =
     package:
@@ -132,6 +143,17 @@ with oself;
   janePackage = if lib.versionAtLeast ocaml.version "5.1" then janePackage_0_17 else janePackage_0_16;
   janeStreet = if lib.versionAtLeast ocaml.version "5.1" then janeStreet_0_17 else janeStreet_0_16;
   ocaml-crunch = crunch;
+
+  afl-persistent = buildDunePackage {
+    pname = "afl-persistent";
+    version = "1.4";
+    src = fetchurl {
+      url = "https://github.com/stedolan/ocaml-afl-persistent/archive/refs/tags/v1.4.tar.gz";
+      hash = "sha256-TipHAbWEt/wn+N8zuzRbZToo0HM+z1xm7jy7z/P9FVc=";
+    };
+    minimalOCamlVersion = "4.05";
+    inherit (osuper.afl-persistent) meta;
+  };
 
   alcobar = osuper.alcobar.overrideAttrs (old: {
     version = "0.5.0";
@@ -331,6 +353,11 @@ with oself;
   });
 
   biotk = osuper.biotk.overrideAttrs (o: {
+    version = "0.4";
+    src = fetchurl {
+      url = "https://github.com/pveber/biotk/releases/download/v0.4/biotk-0.4.tbz";
+      hash = "sha256-+yijCw1M+7qzoJyMm6NCW74M64lZgGD3Zmtp0NNT7gI=";
+    };
     buildInputs = [
       ppxlib
       ppx_compare
@@ -346,11 +373,13 @@ with oself;
       angstrom-unix
       binning
       camlzip
+      core
       core_kernel
       core_unix
       csvfields
       fmt
       gsl
+      otfm
       rresult
       tyxml
       uri
@@ -619,12 +648,46 @@ with oself;
   };
 
   carton = osuper.carton.overrideAttrs (_: {
-    src = builtins.fetchurl {
-      url = "https://github.com/robur-coop/carton/releases/download/0.7.2/carton-0.7.2.tbz";
-      sha256 = "14mndljn8a375mgb4r83ynqa17kca5sxkj8gv5ycxn2d8iamhya6";
+    version = "1.4.0";
+    src = fetchurl {
+      url = "https://github.com/robur-coop/carton/releases/download/1.4.0/carton-1.4.0.tbz";
+      hash = "sha256-Qx598OHCUgnlAr7CElIYkhziZSOQ2CxPvZc2VYFKwkc=";
     };
+    minimalOCamlVersion = "4.12";
     patches = [ ];
+    postPatch = "";
+    buildInputs = [ ];
+    propagatedBuildInputs = [
+      cachet
+      duff
+      optint
+      checkseum
+      bstr
+      decompress
+      logs
+      ohex
+    ];
+    checkInputs = [ ];
   });
+
+  carton-lwt = osuper.carton-lwt.overrideAttrs (_: {
+    propagatedBuildInputs = [
+      carton
+      lwt
+      cachet-lwt
+    ];
+    nativeCheckInputs = [ ];
+    checkInputs = [
+      alcotest-lwt
+      digestif
+    ];
+    doCheck = true;
+  });
+
+  carton-git = osuper.carton-git.override {
+    carton = carton_0_7;
+    carton-lwt = carton_lwt_0_7;
+  };
 
   class_group_vdf = disableTests osuper.class_group_vdf;
 
@@ -746,6 +809,42 @@ with oself;
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ ocaml-syntax-shims ];
   });
 
+  color = osuper.color.overrideAttrs (_: {
+    version = "0.3.0";
+    src = fetchurl {
+      url = "https://github.com/anuragsoni/color/archive/refs/tags/0.3.0.tar.gz";
+      hash = "sha256-H/pyTMFv4EqiU6hZHq4msiJ08UktZIiPb7jC9xZc7bw=";
+    };
+    doCheck = true;
+    checkInputs = [ alcotest ];
+  });
+
+  conan = osuper.conan.overrideAttrs (_: {
+    version = "0.0.8";
+    src = fetchurl {
+      url = "https://github.com/mirage/conan/releases/download/v0.0.8/conan-0.0.8.tbz";
+      hash = "sha256-R4xt2sT7PD9D6ffHG+GqMJ0Y8JtH4Jf8mz5dzQR1N8U=";
+    };
+  });
+
+  curses = osuper.curses.overrideAttrs (_: {
+    version = "1.0.12";
+    src = fetchurl {
+      url = "https://github.com/mbacarella/curses/releases/download/1.0.12/curses-1.0.12.tbz";
+      hash = "sha256-rOF2vo0AFKr37wm/+woDvwHu3OIT8DHGBqJq+4sbgi0=";
+    };
+    minimalOCamlVersion = "4.12";
+  });
+
+  dap = osuper.dap.overrideAttrs (old: {
+    version = "1.1.0";
+    src = fetchurl {
+      url = "https://github.com/hackwaly/ocaml-dap/releases/download/1.1.0/dap-1.1.0.tbz";
+      hash = "sha256-C0ze8uxhuY9ztoamy5zejd4UQECX9SqTZ8VfFmdEFxI=";
+    };
+    propagatedBuildInputs = old.propagatedBuildInputs ++ [ lwt_react ];
+  });
+
   confero = callPackage ./confero { };
 
   console = osuper.console.overrideAttrs (old: {
@@ -814,7 +913,23 @@ with oself;
     let
       oldDolmen = oself.overrideScope (_: _: { dolmen = osuper.dolmen; });
     in
-    osuper.smtml.override { inherit (oldDolmen) dolmen_model dolmen_type; };
+    (osuper.smtml.override { inherit (oldDolmen) dolmen_model dolmen_type; }).overrideAttrs (old: {
+      version = "0.31.0";
+      src = fetchurl {
+        url = "https://github.com/formalsec/smtml/archive/refs/tags/v0.31.0.tar.gz";
+        hash = "sha256-v47iSZ5aLPtNGJFZJpMaQKnogoQTAff3EWlpEmKrzNs=";
+      };
+      buildInputs = old.buildInputs ++ [ ppx_deriving ];
+      propagatedBuildInputs = old.propagatedBuildInputs ++ [
+        farith
+        fmt
+        logs
+      ];
+      checkInputs = [
+        mdx
+        alcotest
+      ];
+    });
 
   domain-local-await = disableTests osuper.domain-local-await;
   thread-table = disableTests osuper.thread-table;
@@ -1218,6 +1333,24 @@ with oself;
           $'  let is_singleton = function Node (_, Leaf, _, _, Leaf) -> true | Leaf | Node _ -> false\n\n  let singleton_to_binding = function\n    | Node (_, Leaf, key, value, Leaf) -> Some (key, value)\n    | Leaf | Node _ -> None'
     '';
   });
+
+  gen_js_api = osuper.gen_js_api.overrideAttrs (
+    _:
+    lib.optionalAttrs (lib.versionAtLeast ppxlib.version "0.37") {
+      version = "1.1.7";
+      src = fetchurl {
+        url = "https://github.com/LexiFi/gen_js_api/archive/refs/tags/v1.1.7.tar.gz";
+        hash = "sha256-B4lEJYejR3xXKMf3SVL6Z/2CJ+40QM2qqi9IKeXxxeM=";
+      };
+      minimalOCamlVersion = "4.13";
+      doCheck = true;
+    }
+  );
+
+  git = osuper.git.override {
+    carton = carton_0_7;
+    carton-lwt = carton_lwt_0_7;
+  };
 
   goblint-cil = osuper.goblint-cil.overrideAttrs (old: {
     version = "2.2.1";
@@ -1750,6 +1883,14 @@ with oself;
     propagatedBuildInputs = [ luv ];
   };
 
+  lem = osuper.lem.overrideAttrs (_: {
+    version = "2026-05-01";
+    src = fetchurl {
+      url = "https://github.com/rems-project/lem/archive/refs/tags/2026-05-01.tar.gz";
+      hash = "sha256-h3guCIdhPV7D1Sgxdi9FN81G9IF7A+w36Agx9SpbfwM=";
+    };
+  });
+
   lwt =
     (osuper.lwt.override {
       libev = libev-oc;
@@ -1978,6 +2119,14 @@ with oself;
     doCheck = true;
   });
 
+  mm = osuper.mm.overrideAttrs (_: {
+    version = "0.8.7";
+    src = fetchurl {
+      url = "https://github.com/savonet/ocaml-mm/archive/refs/tags/v0.8.7.tar.gz";
+      hash = "sha256-wY3VLCFS17zMAMlh1UydBD6emrk64P6B+oya6mtCUFM=";
+    };
+  });
+
   msat = osuper.msat.overrideAttrs (o: {
     postPatch = (o.postPatch or "") + ''
       substituteInPlace dune \
@@ -2000,6 +2149,11 @@ with oself;
       }
     else
       osuper.miou.overrideAttrs {
+        version = "0.10.2";
+        src = fetchurl {
+          url = "https://github.com/robur-coop/miou/releases/download/v0.10.2/miou-0.10.2.tbz";
+          hash = "sha256-hcRvdKF8rVEgrmt+GxUJ0m8RnGJsTewqBQCfjFe4FVg=";
+        };
         doCheck = false;
         checkInputs = [
           dscheck
@@ -2488,6 +2642,21 @@ with oself;
 
   ocplib-simplex = disableTests osuper.ocplib-simplex;
 
+  ocf = osuper.ocf.overrideAttrs (_: {
+    version = "1.0.0";
+    src = fetchurl {
+      url = "https://zoggy.frama.io/ocf/releases/ocf-1.0.0.tar.bz2";
+      hash = "sha256-XkY9jwCMogwnPAOTQWH0TFtirmXcNwFfI1Bvz5wBLbQ=";
+    };
+    minimalOCamlVersion = "4.12";
+    patches = [ ];
+  });
+
+  ocf_ppx = osuper.ocf_ppx.overrideAttrs (_: {
+    # Ocf 1.0.0 includes the ppxlib compatibility fix.
+    patches = [ ];
+  });
+
   ocurl = (osuper.ocurl.override { curl = curl-oc; }).overrideAttrs (_: {
     propagatedBuildInputs = [ curl-oc ];
   });
@@ -2495,9 +2664,9 @@ with oself;
   odep = buildDunePackage {
     pname = "odep";
     version = "0.2.2";
-    src = builtins.fetchurl {
-      url = "https://github.com/sim642/odep/releases/download/0.2.1/odep-0.2.1.tbz";
-      sha256 = "0snwz7fg46bab9xhg19lfdmw57zcc06q939zih1qjq97rrcyiqgs";
+    src = fetchurl {
+      url = "https://github.com/sim642/odep/releases/download/0.2.2/odep-0.2.2.tbz";
+      hash = "sha256-hbznLAiuRpnb6vMn7Zlw2vLVTVWtN/qI6CMhnUwiAzM=";
     };
     buildInputs = [
       ppxlib
@@ -2992,6 +3161,25 @@ with oself;
     };
   };
 
+  prometheus = osuper.prometheus.overrideAttrs (_: {
+    version = "2.0";
+    src = fetchurl {
+      url = "https://github.com/mirage/prometheus/releases/download/v2.0/prometheus-2.0.tbz";
+      hash = "sha256-lMtelWBtX/F7TRGAHq0eoZgcBrF7CElQ16Aykz2ZGoM=";
+    };
+    minimalOCamlVersion = "4.11";
+    propagatedBuildInputs = [ re ];
+  });
+  prometheus-lwt = callPackage ./prometheus/lwt.nix { };
+  prometheus-reporter = callPackage ./prometheus/reporter.nix { };
+  prometheus-app = osuper.prometheus-app.overrideAttrs (old: {
+    propagatedBuildInputs = old.propagatedBuildInputs ++ [
+      prometheus-lwt
+      prometheus-reporter
+      uri
+    ];
+  });
+
   pyml = disableTests osuper.pyml;
 
   qrc =
@@ -3251,6 +3439,8 @@ with oself;
     ];
   });
 
+  tally = callPackage ./tally { };
+
   taglib = osuper.taglib.overrideAttrs (o: {
     NIX_CFLAGS_COMPILE = lib.optionalString stdenv.hostPlatform.isDarwin "-I${lib.getDev libcxx}/include/c++/v1";
   });
@@ -3355,8 +3545,20 @@ with oself;
     ];
   };
 
-  tsdl = osuper.tsdl.overrideAttrs (o: {
-    propagatedBuildInputs = o.propagatedBuildInputs ++ [ ctypes-foreign ];
+  tsdl = osuper.tsdl.overrideAttrs (_: {
+    version = "1.3.0";
+    src = fetchurl {
+      url = "https://erratique.ch/software/tsdl/releases/tsdl-1.3.0.tbz";
+      hash = "sha256-2MW+mc3fDgzx1zxIb6kkow+A370M60lgyJJ7z6Wxq2o=";
+    };
+  });
+
+  tsdl-ttf = osuper.tsdl-ttf.overrideAttrs (_: {
+    version = "0.7";
+    src = fetchurl {
+      url = "https://github.com/sanette/tsdl-ttf/archive/refs/tags/0.7.tar.gz";
+      hash = "sha256-gWz9yyNDKL10IwXGF3d6qIw4+SS7yto3Mqgex2JLddM=";
+    };
   });
 
   # TyXML 5 needs ppxlib >= 0.36, including on older OCaml versions.
@@ -3364,6 +3566,14 @@ with oself;
   tyxml-lwd = if lib.versionOlder tyxml.version "5.0" then osuper.tyxml-lwd else null;
   tyxml-ppx = callPackage ./tyxml/ppx.nix { ppxlib = ppxlib_gt_0_37; };
   tyxml-syntax = callPackage ./tyxml/syntax.nix { ppxlib = ppxlib_gt_0_37; };
+
+  unisim_archisec = osuper.unisim_archisec.overrideAttrs (_: {
+    version = "0.0.14";
+    src = fetchurl {
+      url = "https://github.com/binsec/unisim_archisec/releases/download/0.0.14/unisim_archisec-0.0.14.tbz";
+      hash = "sha256-Rhi/V52lAGSksDmItcxdB5bt5nF/duR+GSirJCfZqwQ=";
+    };
+  });
 
   unix-errno = osuper.unix-errno.overrideAttrs (_: {
     src = fetchFromGitHub {
@@ -3462,6 +3672,23 @@ with oself;
   # The Unix library is now installed as uspf.unix by the main package.
   uspf-unix = uspf;
 
+  # Tally requires OCaml 5.5 and is unavailable on Windows.
+  utcp = osuper.utcp.overrideAttrs (
+    old:
+    lib.optionalAttrs (lib.versionAtLeast ocaml.version "5.5" && !stdenv.hostPlatform.isWindows) {
+      version = "0.0.10";
+      src = fetchurl {
+        url = "https://git.robur.coop/robur/utcp/releases/download/v0.0.10/utcp-0.0.10.tbz";
+        hash = "sha256-6RnSyfXhDKRhI5WDLNw7HmsGL85sDxz7lnFpaAaofzs=";
+      };
+      minimalOCamlVersion = "5.5";
+      propagatedBuildInputs = lib.subtractLists [ metrics ] old.propagatedBuildInputs ++ [ tally ];
+      meta = old.meta // {
+        license = lib.licenses.agpl3Plus;
+      };
+    }
+  );
+
   utop = osuper.utop.overrideAttrs (
     finalAttrs: o:
     {
@@ -3495,14 +3722,25 @@ with oself;
     ];
   });
 
-  visitors = osuper.visitors.overrideAttrs (o: {
-    buildInputs = [ ppxlib ];
-    propagatedBuildInputs = [ ppx_deriving ];
-    postPatch = ''
-      substituteInPlace runtime/dune --replace-fail '(libraries result)' ""
-      substituteInPlace src/dune --replace-fail '(libraries result' "(libraries "
-    '';
-  });
+  visitors = osuper.visitors.overrideAttrs (
+    o:
+    {
+      buildInputs = [ ppxlib ];
+      propagatedBuildInputs = [ ppx_deriving ];
+      postPatch = ''
+        substituteInPlace runtime/dune --replace-fail '(libraries result)' ""
+        substituteInPlace src/dune --replace-fail '(libraries result' "(libraries "
+      '';
+    }
+    // lib.optionalAttrs (lib.versionAtLeast ppxlib.version "0.37") {
+      version = "20260520";
+      src = fetchurl {
+        url = "https://gitlab.inria.fr/fpottier/visitors/-/archive/20260520/archive.tar.gz";
+        hash = "sha256-dRgxabNQPxsvmcYaVCo1nM2jTbk2VRTPkiKu4XsPVfo=";
+      };
+      minimalOCamlVersion = "4.14.2";
+    }
+  );
 
   vlq = osuper.vlq.overrideAttrs (old: {
     propagatedBuildInputs = [ camlp-streams ];
@@ -3579,6 +3817,20 @@ with oself;
       x509
     ];
   };
+
+  xtmpl = osuper.xtmpl.overrideAttrs (_: {
+    version = "1.2.0";
+    src = fetchurl {
+      url = "https://www.good-eris.net/xtmpl/releases/xtmpl-1.2.0.tar.bz2";
+      hash = "sha256-chQPpFg6o2mtBW3bqNmSnM1mk9lv0obWkeIzM+/AkNk=";
+    };
+    minimalOCamlVersion = "4.12";
+  });
+
+  xtmpl_ppx = osuper.xtmpl_ppx.overrideAttrs (_: {
+    # Xtmpl 1.2.0 includes the ppxlib compatibility fix.
+    postPatch = "";
+  });
 
   xxhash = osuper.xxhash.overrideAttrs (_: {
     postPatch = ''

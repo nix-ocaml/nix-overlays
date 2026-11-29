@@ -490,20 +490,6 @@ in
         '';
       });
 
-      afl-persistent = osuper.afl-persistent.overrideAttrs (o: {
-        OCAMLFIND_TOOLCHAIN = "${crossName}";
-
-        postPatch = ''
-          ${o.postPatch}
-          head -n -3 ./build.sh > ./temp.sh
-          mv temp.sh build.sh
-          chmod a+x ./build.sh
-        '';
-        installPhase = ''
-          ${oself.opaline}/bin/opaline -prefix $out -libdir $OCAMLFIND_DESTDIR ${o.pname}.install
-        '';
-      });
-
       # ptime/mtime use `uname -s` to detect the OS and add -lrt on Linux.
       # In cross-compilation, uname returns the build machine OS, not the
       # target. Set the env var so -lrt is skipped — the C stubs already
