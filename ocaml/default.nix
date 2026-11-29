@@ -2652,6 +2652,11 @@ with oself;
     patches = [ ];
   });
 
+  ocf_ppx = osuper.ocf_ppx.overrideAttrs (_: {
+    # Ocf 1.0.0 includes the ppxlib compatibility fix.
+    patches = [ ];
+  });
+
   ocurl = (osuper.ocurl.override { curl = curl-oc; }).overrideAttrs (_: {
     propagatedBuildInputs = [ curl-oc ];
   });
@@ -3820,6 +3825,11 @@ with oself;
       hash = "sha256-chQPpFg6o2mtBW3bqNmSnM1mk9lv0obWkeIzM+/AkNk=";
     };
     minimalOCamlVersion = "4.12";
+  });
+
+  xtmpl_ppx = osuper.xtmpl_ppx.overrideAttrs (_: {
+    # Xtmpl 1.2.0 includes the ppxlib compatibility fix.
+    postPatch = "";
   });
 
   xxhash = osuper.xxhash.overrideAttrs (_: {
