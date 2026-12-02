@@ -76,22 +76,6 @@ let
   });
   carton_lwt_0_7 = osuper.carton-lwt.override { carton = carton_0_7; };
 
-  # Keep explicit older versions and the fallback for OCaml before 4.14.
-  updateOCamlformat =
-    package:
-    (package.override {
-      version = if lib.versionAtLeast oself.ocaml.version "4.14" then "0.30.0" else "0.28.1";
-    }).overrideAttrs
-      (
-        old:
-        lib.optionalAttrs (old.version == "0.30.0") {
-          src = fetchurl {
-            url = "https://github.com/ocaml-ppx/ocamlformat/releases/download/0.30.0/ocamlformat-0.30.0.tbz";
-            hash = "sha256-WGpcwvSqWUnSBZGJ6y3SXTUF/JIk9LB7mUyoGexkDeQ=";
-          };
-        }
-      );
-
   # Jane Street
   janePackage_0_16 =
     oself.callPackage "${path}/pkgs/development/ocaml-modules/janestreet/janePackage_0_16.nix"
@@ -406,11 +390,6 @@ with oself;
   });
 
   bstr = osuper.bstr.overrideAttrs (_: {
-    version = "0.1.3";
-    src = fetchurl {
-      url = "https://github.com/robur-coop/bstr/releases/download/v0.1.3/bstr-0.1.3.tbz";
-      hash = "sha256-abmwHGYAWshJK3m9VBx4yIXPJrpbZULCuYmLYIEPEnw=";
-    };
     minimalOCamlVersion = "4.14";
   });
 
@@ -1199,12 +1178,6 @@ with oself;
       substituteInPlace "eigen/configure/configure.ml" --replace-fail '-mcpu=apple-m1' ""
       substituteInPlace "eigen_cpp/configure/configure.ml" --replace-fail '-mcpu=apple-m1' ""
     '';
-  });
-
-  elina = osuper.elina.overrideAttrs (_: {
-    env = lib.optionalAttrs stdenv.cc.isGNU {
-      NIX_CFLAGS_COMPILE = "-Wno-error=incompatible-pointer-types";
-    };
   });
 
   eio-ssl =
@@ -2165,11 +2138,6 @@ with oself;
 
   ocamlmerlin-mlx = osuper.ocamlmerlin-mlx.override { ppxlib = ppxlib_gt_0_37; };
 
-  ocamlformat = updateOCamlformat osuper.ocamlformat;
-  ocamlformat-lib = updateOCamlformat osuper.ocamlformat-lib;
-  ocamlformat-rpc-lib = updateOCamlformat osuper.ocamlformat-rpc-lib;
-  ocamlformat_0_30_0 = ocamlformat.override { version = "0.30.0"; };
-
   ocamlformat-mlx-lib = osuper.ocamlformat-mlx-lib.overrideAttrs (old: {
     minimalOCamlVersion = "4.14";
     propagatedBuildInputs = old.propagatedBuildInputs ++ [
@@ -2704,12 +2672,7 @@ with oself;
 
   oidc = callPackage ./oidc { };
 
-  omd = osuper.omd.overrideAttrs (_: {
-    src = builtins.fetchurl {
-      url = "https://github.com/ocaml/omd/releases/download/2.0.0.alpha4/omd-2.0.0.alpha4.tbz";
-      sha256 = "076zc9mbz9698lcx5fw0hvllbv4n29flglz64n15n02vhybrd5lk";
-    };
-    preBuild = "";
+  omd = osuper.omd_2.overrideAttrs (_: {
     propagatedBuildInputs = [
       uutf
       uucp
