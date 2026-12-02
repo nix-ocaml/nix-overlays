@@ -205,14 +205,14 @@ let
           ocamlPackages_5_6 = newOCamlScope {
             major_version = "5";
             minor_version = "6";
-            patch_version = "0+trunk";
+            patch_version = "0-alpha1";
             hardeningDisable = [ "strictoverflow" ];
             postPatch = "";
             src = super.fetchFromGitHub {
               owner = "ocaml";
               repo = "ocaml";
-              rev = "ef283fa4ff853b91bc71343688e35ca1244b911d";
-              hash = "sha256-tow2J3HQDsiyL961HvtGWuRGE9vr28L5BqrOrAjU+lw=";
+              rev = "5.6.0-alpha1";
+              hash = "sha256-83jkvPEib9A6SSQgF+cA8RHVwI8sLc4nY3jMUqGGk/I=";
               fetchSubmodules = true;
             };
           };
