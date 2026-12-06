@@ -32,6 +32,15 @@ let
         };
       }
     );
+  noFlambdaPkgs = pkgs.extend (
+    self: super: {
+      # Match Dune's aliases so dependencies use the same compiler.
+      ocamlPackages = self.ocaml-ng.ocamlPackages_5_5_no_flambda;
+      ocaml-ng = super.ocaml-ng // {
+        ocamlPackages_5_5 = self.ocamlPackages;
+      };
+    }
+  );
 in
 
 with filter;
@@ -80,6 +89,12 @@ with filter;
   build_5_5_fp = ocamlCandidates {
     pkgs = framePointerPkgs "5_5";
     ocamlVersion = "5_5";
+    extraIgnores = extraIgnores ++ ocaml5Ignores;
+  };
+
+  build_5_5_no_flambda = ocamlCandidates {
+    pkgs = noFlambdaPkgs;
+    ocamlVersion = "5_5_no_flambda";
     extraIgnores = extraIgnores ++ ocaml5Ignores;
   };
 

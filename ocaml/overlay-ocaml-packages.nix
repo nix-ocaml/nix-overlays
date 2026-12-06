@@ -285,6 +285,18 @@ rec {
     // {
       ocamlPackages = overlaySinglePackageSet custom-ocaml-ng.ocamlPackages;
       ocamlPackages_latest = oPs.ocamlPackages_5_5;
+      ocamlPackages_5_5_no_flambda = oPs.ocamlPackages_5_5.overrideScope (
+        _: osuper: {
+          ocaml = osuper.ocaml.override {
+            flambdaSupport = false;
+            framePointerSupport = false;
+          };
+          # Match Dune's development shell for binary cache reuse.
+          odoc = osuper.odoc.overrideAttrs (_: {
+            doCheck = false;
+          });
+        }
+      );
     };
   ocamlPackages =
     if updateOCamlPackages then
