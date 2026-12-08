@@ -7,7 +7,7 @@
   };
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs?rev=3bd1b9a1e018169eabe8a0ebc3954679b3abe76a";
+    nixpkgs.url = "github:NixOS/nixpkgs?rev=0b9d23c41ac1cc0813076fedd0976f4f5fd02da8";
   };
 
   outputs =
