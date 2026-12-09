@@ -140,14 +140,16 @@ with oself;
   };
 
   alcobar = osuper.alcobar.overrideAttrs (old: {
-    version = "0.5.0";
+    version = "0.5.1";
     src = fetchurl {
-      url = "https://github.com/samoht/alcobar/releases/download/v0.5.0/alcobar-0.5.0.tbz";
-      hash = "sha256-M6l8XMUWaCsglDzQYsUz2DuvSPbUTNPBhdiciGe8Tx8=";
+      url = "https://github.com/samoht/alcobar/releases/download/v0.5.1/alcobar-0.5.1.tbz";
+      hash = "sha256-bTJmOYKicx9pwvBAbvd2KnCOXfTN1l2fFBJoxzxXlPM=";
     };
     minimalOCamlVersion = "4.11";
     nativeCheckInputs = (old.nativeCheckInputs or [ ]) ++ [ mdx ];
     checkInputs = old.checkInputs ++ [
+      astring
+      re
       uutf
       mdx
     ];
@@ -197,21 +199,33 @@ with oself;
       ];
     }
     // lib.optionalAttrs (lib.versionAtLeast ocaml.version "5.1") {
-      version = "0.5.0";
+      version = "0.6.0";
       src = fetchurl {
-        url = "https://github.com/vbmithr/async-uri/releases/download/0.5.0/async-uri-0.5.0.tbz";
-        hash = "sha256-WkxVSg94wRxg3VwT8DC0gW93GLNO2fD51hcr9VYF3m8=";
+        url = "https://github.com/vbmithr/async-uri/releases/download/0.6.0/async-uri-0.6.0.tbz";
+        hash = "sha256-dLfzZWNBjitxfos13RedJV0k8Kdc6qZXf9WroCXJxk0=";
       };
+      nativeBuildInputs = [ pkg-config ];
       buildInputs = [ ppx_jane ];
       propagatedBuildInputs = [
+        async
         async_ssl
         core
+        core_unix
+        openssl-oc
         logs
         uri
         uri-sexp
       ];
     }
   );
+
+  asn1-combinators = osuper.asn1-combinators.overrideAttrs (_: {
+    version = "0.4.0";
+    src = fetchurl {
+      url = "https://github.com/mirleft/ocaml-asn1-combinators/releases/download/v0.4.0/asn1-combinators-0.4.0.tbz";
+      hash = "sha256-v5yqAcMDEqQAnKo+ZU4Ba+fJn8L+/NTUty+zLBAqBbY=";
+    };
+  });
 
   atdgen = disableTests osuper.atdgen;
   atdts = buildDunePackage {
@@ -568,9 +582,25 @@ with oself;
     };
   });
 
+  camlpdf = osuper.camlpdf.overrideAttrs (old: {
+    version = "2.9.4";
+    src = fetchurl {
+      url = "https://github.com/johnwhitington/camlpdf/archive/refs/tags/v2.9.4.tar.gz";
+      hash = "sha256-dTfkHKg38PDu7umym3oHTNVm28qNW60WWxvD8+9XRew=";
+    };
+    meta = old.meta // {
+      changelog = "https://github.com/johnwhitington/camlpdf/blob/v2.9.4/Changes.txt";
+    };
+  });
+
   cascade = osuper.cascade.overrideAttrs (
     old:
     {
+      version = "1.3.0";
+      src = fetchurl {
+        url = "https://github.com/samoht/cascade/releases/download/1.3.0/cascade-1.3.0.tbz";
+        hash = "sha256-YkAQCxvGL34z+CD6PX8jFV82+cd9F6Sd6eNVkUFBSgg=";
+      };
       propagatedBuildInputs = old.propagatedBuildInputs ++ [
         fmt
         markup
@@ -582,6 +612,7 @@ with oself;
         alcotest
         astring
         bytesrw
+        jsont
         re
       ];
     }
@@ -592,8 +623,8 @@ with oself;
           --replace-fail "  values_intf" "" \
           --replace-fail "  properties_intf" ""
         substituteInPlace test/cram/public_modules.t/run.t \
-          --replace-fail " Properties_intf" "" \
-          --replace-fail " Values_intf" ""
+          --replace-fail $'  Properties\n' $'  Properties\n  Properties_intf\n' \
+          --replace-fail $'  Values\n' $'  Values\n  Values_intf\n'
       '';
     }
   );
@@ -896,10 +927,10 @@ with oself;
       oldDolmen = oself.overrideScope (_: _: { dolmen = osuper.dolmen; });
     in
     (osuper.smtml.override { inherit (oldDolmen) dolmen_model dolmen_type; }).overrideAttrs (old: {
-      version = "0.31.0";
+      version = "0.32.0";
       src = fetchurl {
-        url = "https://github.com/formalsec/smtml/archive/refs/tags/v0.31.0.tar.gz";
-        hash = "sha256-v47iSZ5aLPtNGJFZJpMaQKnogoQTAff3EWlpEmKrzNs=";
+        url = "https://github.com/formalsec/smtml/archive/refs/tags/v0.32.0.tar.gz";
+        hash = "sha256-whwKVx7GgSZ89YL6WeEcgSus3DQj6rdwY1JtKvpyUTo=";
       };
       buildInputs = old.buildInputs ++ [ ppx_deriving ];
       propagatedBuildInputs = old.propagatedBuildInputs ++ [
@@ -1337,6 +1368,52 @@ with oself;
     buildInputs = (old.buildInputs or [ ]) ++ [ ppxlib ];
   });
 
+  gendarme = osuper.gendarme.overrideAttrs (old: {
+    version = "0.7.0";
+    src = fetchurl {
+      url = "https://github.com/bensmrs/gendarme/archive/refs/tags/0.7.tar.gz";
+      hash = "sha256-JOOZjrfNWsu3YcmlO0+VvR0UZNgOVv0WZbCjjTv3eZ0=";
+    };
+    meta = old.meta // {
+      changelog = "https://github.com/bensmrs/gendarme/releases/tag/0.7";
+    };
+  });
+
+  gendarme-cbor = callPackage ./gendarme/encoder.nix {
+    format = cbor;
+    name = "cbor";
+    description = "Marshal OCaml data structures to CBOR";
+  };
+  gendarme-msgpack = callPackage ./gendarme/encoder.nix {
+    format = msgpck;
+    name = "msgpack";
+    description = "Marshal OCaml data structures to MessagePack";
+  };
+  gendarme-otoml = callPackage ./gendarme/encoder.nix {
+    format = otoml;
+    name = "otoml";
+    description = "Marshal OCaml data structures to TOML using Otoml";
+  };
+  gendarme-to-ml = callPackage ./gendarme/encoder.nix {
+    format = toml;
+    name = "to-ml";
+    description = "Marshal OCaml data structures to TOML using To.ml";
+  };
+  gendarme-toml = osuper.gendarme-toml.overrideAttrs (old: {
+    propagatedBuildInputs = [ gendarme-otoml ];
+    meta = old.meta // {
+      description = "Metapackage for TOML marshalling using Gendarme";
+    };
+  });
+  ppx_marshal = osuper.ppx_marshal.overrideAttrs (old: {
+    checkInputs = old.checkInputs ++ [
+      gendarme-cbor
+      gendarme-msgpack
+      gendarme-otoml
+      gendarme-to-ml
+    ];
+  });
+
   graphql_parser = callPackage ./graphql/parser.nix { };
   graphql = callPackage ./graphql { };
   graphql-lwt = callPackage ./graphql/lwt.nix { };
@@ -1387,18 +1464,26 @@ with oself;
 
   hdr_histogram = buildDunePackage {
     pname = "hdr_histogram";
-    version = "0.0.3";
-
-    dontUseCmakeConfigure = true;
-    src = builtins.fetchurl {
-      url = "https://github.com/ocaml-multicore/hdr_histogram_ocaml/releases/download/v0.0.3/hdr_histogram-0.0.3.tbz";
-      sha256 = "05d4w4a5x9kgyx02px2biggkbs8id4xlij2w7gfj663ppc1jr49d";
+    version = "0.0.6";
+    src = fetchurl {
+      url = "https://github.com/ocaml-multicore/hdr_histogram_ocaml/releases/download/0.0.6/hdr_histogram-0.0.6.tbz";
+      hash = "sha256-hv1a3b4Tu1tInuu8mQiiIJr59t1RhzdQfBXcHhraBU4=";
     };
-
-    nativeBuildInputs = [ cmake ];
+    # Dune 3.25 sandboxes ctypes generation and needs the generated header declared.
+    postPatch = ''
+      substituteInPlace lib/dune \
+        --replace-fail '(external_library_name hdr_histogram)' \
+          '(external_library_name hdr_histogram) (deps hdr_histogram.h)'
+    '';
+    dontUseCmakeConfigure = true;
+    nativeBuildInputs = [
+      cmake
+      pkg-config
+    ];
     propagatedBuildInputs = [
       zlib-oc
       ctypes
+      ctypes-foreign
     ];
   };
 
@@ -1877,10 +1962,10 @@ with oself;
       ppxlib = ppxlib_gt_0_37;
     }).overrideAttrs
       (o: {
-        version = "6.1.3";
+        version = "6.1.4";
         src = fetchurl {
-          url = "https://github.com/ocsigen/lwt/archive/refs/tags/6.1.3.tar.gz";
-          hash = "sha256-a8MR1+iqahYkPsbHf5xgofF5ULx1Ty6j1g4Y/zHBVeI=";
+          url = "https://github.com/ocsigen/lwt/archive/refs/tags/6.1.4.tar.gz";
+          hash = "sha256-pmjKuNtfo/xmONNvDlZJUOkDGD5xOko6Vd1XQDOeIZM=";
         };
         buildInputs = (o.buildInputs or [ ]) ++ [ ppx_devtools-optcomp ];
       });
@@ -2128,10 +2213,10 @@ with oself;
       }
     else
       osuper.miou.overrideAttrs {
-        version = "0.10.2";
+        version = "0.10.3";
         src = fetchurl {
-          url = "https://github.com/robur-coop/miou/releases/download/v0.10.2/miou-0.10.2.tbz";
-          hash = "sha256-hcRvdKF8rVEgrmt+GxUJ0m8RnGJsTewqBQCfjFe4FVg=";
+          url = "https://github.com/robur-coop/miou/releases/download/v0.10.3/miou-0.10.3.tbz";
+          hash = "sha256-xIZSrtgp0bKTSDLHUKO+PGdSYBeu9C7vs7PpqDkpnLs=";
         };
         doCheck = false;
         checkInputs = [
@@ -2413,8 +2498,27 @@ with oself;
     libvirt = disableTests libvirt;
   };
 
+  otoml = osuper.otoml.overrideAttrs (_: {
+    version = "2.0.0";
+    src = fetchurl {
+      url = "https://github.com/dmbaturin/otoml/archive/refs/tags/2.0.0.tar.gz";
+      hash = "sha256-Ed1/ZxplB/+i3zsMWqha/i2dOz3qQSsW4XxCruC+XYI=";
+    };
+    minimalOCamlVersion = "4.14";
+    # The release includes the fix for Menhir's removed stack API.
+    patches = [ ];
+    propagatedBuildInputs = [ menhirLib ];
+    doCheck = true;
+    checkInputs = [ ounit2 ];
+  });
+
   ocaml-migrate-types = callPackage ./ocaml-migrate-types { };
   tw = osuper.tw.overrideAttrs (old: {
+    version = "1.3.0";
+    src = fetchurl {
+      url = "https://github.com/samoht/tw/releases/download/1.3.0/tw-1.3.0.tbz";
+      hash = "sha256-qqSjGnsSpcR1QvjNh9ObNzME+QsuAhJCr3PM3MQ7ooE=";
+    };
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ js_of_ocaml-compiler ];
     propagatedBuildInputs = old.propagatedBuildInputs ++ [
       brr
@@ -2424,6 +2528,22 @@ with oself;
       re
       uutf
     ];
+  });
+
+  x509 = osuper.x509.overrideAttrs (_: {
+    version = "1.2.1";
+    src = fetchurl {
+      url = "https://github.com/mirleft/ocaml-x509/releases/download/v1.2.1/x509-1.2.1.tbz";
+      hash = "sha256-ZFWS+asETNpbVi0QO5sPiGvHtTaz2ks40/QdjhNUPME=";
+    };
+  });
+
+  tls-async = osuper.tls-async.overrideAttrs (old: {
+    # ASN.1 0.4 adds an Eof error, exposed by X.509's OCSP decoders.
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace async/x509_async.ml \
+        --replace-fail '(fun (`Parse msg) -> msg)' '(Fmt.to_to_string Asn.pp_error)'
+    '';
   });
 
   typedppxlib = callPackage ./typedppxlib { };
@@ -3866,6 +3986,7 @@ with oself;
         makeWrapper
         nix-eval-jobs
         fetchFromGitHub
+        fetchurl
         ;
     })
   else

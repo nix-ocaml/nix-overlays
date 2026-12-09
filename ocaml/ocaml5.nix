@@ -1,6 +1,7 @@
 {
   lib,
   fetchFromGitHub,
+  fetchurl,
   oself,
   osuper,
   makeWrapper,
@@ -227,21 +228,24 @@ with oself;
 
   runtime_events_tools = buildDunePackage {
     pname = "runtime_events_tools";
-    version = "0.5.4";
-
-    src = fetchFromGitHub {
-      owner = "tarides";
-      repo = "runtime_events_tools";
-      rev = "0.5.4";
-      hash = "sha256-sheKhmvPq9g2nvmG15EYNApybCPDH/xanFGgLQ/3fgM=";
+    version = "0.5.5";
+    src = fetchurl {
+      url = "https://github.com/tarides/runtime_events_tools/archive/refs/tags/0.5.5.tar.gz";
+      hash = "sha256-DUCu3xU5MqSmEa+xW+HIBQxFc8Jv6VY70q4ldm+Ch2k=";
     };
-
+    buildInputs = [ dune-configurator ];
     propagatedBuildInputs = [
-      tracing
-      trace-fuchsia
+      bytesrw
       cmdliner
       hdr_histogram
+      jsont
     ];
+  };
+
+  runtime_events_tools_bare = buildDunePackage {
+    pname = "runtime_events_tools_bare";
+    inherit (runtime_events_tools) src version;
+    propagatedBuildInputs = [ cmdliner ];
   };
 
   tar-eio = buildDunePackage {
