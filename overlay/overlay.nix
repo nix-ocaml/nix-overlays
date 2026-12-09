@@ -145,11 +145,48 @@ in
       ]);
   });
 
-  solo5 = super.solo5.overrideAttrs (old: {
-    version = "0.13.1";
+  anders = super.anders.overrideAttrs (_: {
+    version = "5.12.0";
     src = fetchurl {
-      url = "https://github.com/Solo5/solo5/releases/download/v0.13.1/solo5-v0.13.1.tar.gz";
-      hash = "sha256-Fbu2XnLb6yBmiMJD5eqejlVpi68yvMRggYrhXtDdQ0Y=";
+      url = "https://github.com/groupoid/anders/archive/refs/tags/5.12.0.tar.gz";
+      hash = "sha256-ldytMmWuT2MXSEc/mHkR+WG8hri8BbACbUxSXK7ny7k=";
+    };
+  });
+
+  liquidsoap =
+    let
+      # Liquidsoap 2.4 still requires mm < 0.8.7 and re < 1.14.
+      ocamlPackages = self.ocaml-ng.ocamlPackages_4_14.overrideScope (
+        final: _: {
+          mm = final.callPackage "${super.path}/pkgs/development/ocaml-modules/mm" { };
+          re = final.callPackage "${super.path}/pkgs/development/ocaml-modules/re" { };
+        }
+      );
+    in
+    (super.liquidsoap.override {
+      ocaml-ng = self.ocaml-ng // {
+        ocamlPackages_4_14 = ocamlPackages;
+      };
+    }).overrideAttrs
+      (old: {
+        version = "2.4.7";
+        src = fetchurl {
+          url = "https://github.com/savonet/liquidsoap-release-assets/releases/download/v2.4.7/liquidsoap-2.4.7.tar.gz";
+          hash = "sha256-iGpf3HlrVhR6DuWAYRV30pX+axgndLG5lNgkXMwcSw4=";
+        };
+        patches = (old.patches or [ ]) ++ [
+          (fetchurl {
+            url = "https://github.com/savonet/liquidsoap/commit/2811ecc5848e02419c7d5c56fe7eb6d89af5b955.patch";
+            hash = "sha256-JPMqHdjs/6WD7ecg5kGNr+WKEy+1JAUclkFFoGMk1P4=";
+          })
+        ];
+      });
+
+  solo5 = super.solo5.overrideAttrs (old: {
+    version = "0.14.0";
+    src = fetchurl {
+      url = "https://github.com/Solo5/solo5/releases/download/v0.14.0/solo5-v0.14.0.tar.gz";
+      hash = "sha256-MXZnfmmuoi7uw+wiMW463LNxyMgJzKwOp48951IytWI=";
     };
     # Solo5 only builds the virtio image tooling on x86-64.
     installPhase =
