@@ -536,8 +536,11 @@ with oself;
     '';
   };
 
-  charon = osuper.charon.overrideAttrs (_: {
+  charon = osuper.charon.overrideAttrs (old: {
     buildInputs = [ ppxlib ];
+    patches =
+      (old.patches or [ ])
+      ++ lib.optional (lib.versionOlder ocaml.version "5.1") ./charon-list-find-index.patch;
   });
 
   cmarkit = osuper.cmarkit.overrideAttrs (_: {
@@ -1402,8 +1405,11 @@ with oself;
   hilite = buildDunePackage {
     pname = "hilite";
     version = "0.5.0";
-    src = builtins.fetchurl {
-      url = "https://github.com/patricoferris/hilite/releases/download/v0.5.0/hilite-0.5.0.tbz";
+    src = fetchurl {
+      urls = [
+        "https://github.com/patricoferris/hilite/releases/download/v0.5.0/hilite-0.5.0.tbz"
+        "https://opam.ocaml.org/cache/sha256/55/550c01abe4a95808553693499dcb75ef87bd86127db8f3db1f94a81689e13a15"
+      ];
       sha256 = "059sw64ida4l3zdz7f3x2a3bv1zgfp5rsjck6rahhn59wjmh232m";
     };
 
@@ -2987,6 +2993,14 @@ with oself;
       result
     ];
   });
+
+  ppx_deriving_hash = osuper.ppx_deriving_hash.overrideAttrs (
+    old:
+    lib.optionalAttrs (old.version == "0.1.2") {
+      # Backport recursive hashing fixes from 0.1.5 for ppxlib < 0.36.
+      patches = (old.patches or [ ]) ++ [ ./ppx_deriving_hash-recursive-alias.patch ];
+    }
+  );
 
   ppx_deriving_protobuf = osuper.ppx_deriving_protobuf.overrideAttrs (o: {
     buildInputs = [
