@@ -1,0 +1,20 @@
+name: Cancel merged PR builds
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [master]
+
+permissions: {}
+
+concurrency:
+  # Match Pipeline's PR group; github.ref points to master after a merge.
+  # Unmerged closures get a separate group so they do not cancel builds.
+  group: ${{ github.event.pull_request.merged && format('Pipeline-refs/pull/{0}/merge', github.event.pull_request.number) || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  cancel:
+    if: github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Cancelling superseded PR builds."
