@@ -1489,19 +1489,26 @@ with oself;
 
   hilite = buildDunePackage {
     pname = "hilite";
-    version = "0.5.0";
+    version = "0.6.0";
     src = fetchurl {
-      urls = [
-        "https://github.com/patricoferris/hilite/releases/download/v0.5.0/hilite-0.5.0.tbz"
-        "https://opam.ocaml.org/cache/sha256/55/550c01abe4a95808553693499dcb75ef87bd86127db8f3db1f94a81689e13a15"
-      ];
-      sha256 = "059sw64ida4l3zdz7f3x2a3bv1zgfp5rsjck6rahhn59wjmh232m";
+      url = "https://patrick.sirref.org/software/hilite/releases/hilite-0.6.0.tbz";
+      hash = "sha256-FHDzqycNbwWacB54o2orxiCYVD9TSaJoxkJvZaAPYjw=";
     };
+
+    # The release archive still has the development version in dune-project.
+    postPatch = ''
+      substituteInPlace dune-project \
+        --replace-fail '(version v0.5.0-30-gf279dda)' '(version 0.6.0)'
+    '';
 
     propagatedBuildInputs = [
       cmarkit
+      re
       textmate-language
     ];
+    doCheck = true;
+    nativeCheckInputs = [ mdx ];
+    checkInputs = [ mdx ];
   };
 
   httpun-types = callPackage ./httpun/types.nix { };
