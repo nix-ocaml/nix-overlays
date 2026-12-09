@@ -1,0 +1,18 @@
+diff --git a/charon-ml/src/PrintFmt.ml b/charon-ml/src/PrintFmt.ml
+--- a/charon-ml/src/PrintFmt.ml
++++ b/charon-ml/src/PrintFmt.ml
+@@ -1658,7 +1658,13 @@ and vtable_field_to_string (env : fmt_env) (vtable : type_decl_ref)
+   let field_id =
+     match TypeDeclId.Map.find_opt vtable.id env.crate.type_decls with
+     | Some { src = VTableType (_, field_map, _); _ } ->
+-        List.find_index (( = ) field) field_map
++        let rec find_index i = function
++          | [] -> None
++          | candidate :: fields ->
++              if candidate = field then Some i
++              else find_index (i + 1) fields
++        in
++        find_index 0 field_map
+     | _ -> None
+   in
+   Option.fold field_id ~none:(show_v_table_field field) ~some:(fun field_id ->

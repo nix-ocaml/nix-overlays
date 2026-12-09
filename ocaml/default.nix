@@ -536,8 +536,11 @@ with oself;
     '';
   };
 
-  charon = osuper.charon.overrideAttrs (_: {
+  charon = osuper.charon.overrideAttrs (old: {
     buildInputs = [ ppxlib ];
+    patches =
+      (old.patches or [ ])
+      ++ lib.optional (lib.versionOlder ocaml.version "5.1") ./charon-list-find-index.patch;
   });
 
   cmarkit = osuper.cmarkit.overrideAttrs (_: {
@@ -2994,7 +2997,7 @@ with oself;
   ppx_deriving_hash = osuper.ppx_deriving_hash.overrideAttrs (
     old:
     lib.optionalAttrs (old.version == "0.1.2") {
-      # Backport the recursive alias fix from 0.1.4 for ppxlib < 0.36.
+      # Backport recursive hashing fixes from 0.1.5 for ppxlib < 0.36.
       patches = (old.patches or [ ]) ++ [ ./ppx_deriving_hash-recursive-alias.patch ];
     }
   );
