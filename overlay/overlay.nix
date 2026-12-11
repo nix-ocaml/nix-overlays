@@ -50,6 +50,15 @@ in
 
   # Other packages
 
+  gnuplot = super.gnuplot.overrideAttrs (old: {
+    # nixpkgs only installs the info output when X11 is enabled.
+    postInstall =
+      (old.postInstall or "")
+      + lib.optionalString stdenv.hostPlatform.isDarwin ''
+        make -C docs install-info
+      '';
+  });
+
   ocsigen-i18n = super.ocsigen-i18n.overrideAttrs (_: {
     version = "6.0.0";
     minimalOCamlVersion = "4.14";
