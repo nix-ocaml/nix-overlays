@@ -50,6 +50,31 @@ in
 
   # Other packages
 
+  abella = self.ocamlPackages.buildDunePackage {
+    pname = "abella";
+    version = "2.1.0.2";
+    minimalOCamlVersion = "5.3";
+    src = fetchurl {
+      url = "https://github.com/abella-prover/abella/archive/refs/tags/v2.1.0.2.tar.gz";
+      hash = "sha256-DfTmIslz8I+Xp6G8viOQ8MgQh8e9uoj1eO3lLu4Fs64=";
+    };
+    nativeBuildInputs = [ self.ocamlPackages.menhir ];
+    buildInputs = with self.ocamlPackages; [
+      base64
+      cmdliner
+      ppxlib
+      re
+      yojson
+    ];
+    doCheck = true;
+    checkInputs = [ self.ocamlPackages.alcotest ];
+    postInstall = ''
+      mkdir -p $out/share/emacs/site-lisp/abella
+      cp emacs/*.el $out/share/emacs/site-lisp/abella/
+    '';
+    inherit (super.abella) meta;
+  };
+
   gnuplot = super.gnuplot.overrideAttrs (old: {
     # nixpkgs only installs the info output when X11 is enabled.
     postInstall =
@@ -155,10 +180,10 @@ in
   });
 
   anders = super.anders.overrideAttrs (_: {
-    version = "5.12.0";
+    version = "5.12.1";
     src = fetchurl {
-      url = "https://github.com/groupoid/anders/archive/refs/tags/5.12.0.tar.gz";
-      hash = "sha256-ldytMmWuT2MXSEc/mHkR+WG8hri8BbACbUxSXK7ny7k=";
+      url = "https://github.com/groupoid/anders/archive/refs/tags/5.12.1.tar.gz";
+      hash = "sha256-1+1CpJhiR/NWJxvKWRK341WY/UypFOFHX3/GyC2i50o=";
     };
   });
 
