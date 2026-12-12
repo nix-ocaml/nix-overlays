@@ -34,19 +34,9 @@ in
   # Override `pkgs.nix` to the unstable channel
   nix = super.nixVersions.latest;
 
-  nix-eval-jobs =
-    (super.nix-eval-jobs.override {
-      nixComponents = super.nixVersions.nixComponents_2_35;
-    }).overrideAttrs
-      (_: {
-        version = "2.35.4";
-        src = fetchFromGitHub {
-          owner = "NixOS";
-          repo = "nix-eval-jobs";
-          tag = "v2.35.4";
-          hash = "sha256-t1FbcjvTWQ1WO3hJNKN+viNXuz4BX9Pte5K4F+IJLDk=";
-        };
-      });
+  nix-eval-jobs = super.nix-eval-jobs.override {
+    nixComponents = super.nixVersions.nixComponents_2_35;
+  };
 
   # Other packages
 
@@ -335,13 +325,6 @@ in
             # load other shared modules.
             remove-references-to -t "$dev" -t "$doc" -t "$man" "$out/bin/postgres"
 
-            # postgres exposes external symbols get_pkginclude_path and similar. Those
-            # can't be stripped away by --gc-sections/LTO, because they could theoretically
-            # be used by dynamically loaded modules / extensions. To avoid circular dependencies,
-            # references to -dev, -doc and -man are removed here. References to -lib must be kept,
-            # because there is a realistic use-case for extensions to locate the /lib directory to
-            # load other shared modules.
-            remove-references-to -t "$dev" -t "$doc" -t "$man" "$out/bin/postgres"
             if [ -z "''${dontDisableStatic:-}" ]; then
               # Remove static libraries in case dynamic are available.
               for i in $out/lib/*.a; do
@@ -536,15 +519,6 @@ in
   libffi = super.libffi.overrideAttrs (_: {
     doCheck = false;
   });
-  openssl = super.openssl_4_1.overrideAttrs (old: {
-    # OpenSSL 4.1 merged async_posix.h into async_local.h.
-    postPatch =
-      lib.replaceStrings
-        [ "crypto/async/arch/async_posix.h" ]
-        [
-          "crypto/async/async_local.h"
-        ]
-        old.postPatch;
-  });
+  openssl = super.openssl_4_1;
   curl = super.curl.override { openssl = self.openssl-oc; };
 })

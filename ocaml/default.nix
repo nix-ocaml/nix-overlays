@@ -178,7 +178,6 @@ with oself;
           '(Alcotest.check (Alcotest.result test Alcotest.string))'
     '';
     checkInputs = [ alcotest ];
-    propagatedBuildInputs = [ bigstringaf ];
   });
 
   archi = callPackage ./archi { };
@@ -494,14 +493,9 @@ with oself;
       rev = "v2.1.0";
       hash = "sha256-jTWJSLNQwna1NgQ/X5bkHNtXsaEPcJPDuVHxUcVSdno=";
     };
-    propagatedBuildInputs = [
-      camlp-streams
-      dune-site
-    ];
     checkInputs = [ stdlib-random ];
     dontConfigure = true;
     doCheck = true;
-    postInstall = null;
   });
 
   bytesrw = osuper.bytesrw.overrideAttrs (old: {
@@ -1225,7 +1219,6 @@ with oself;
   elpi = (osuper.elpi.override { version = "4.1.1"; }).overrideAttrs (old: {
     minimalOCamlVersion = "4.13";
     nativeBuildInputs = old.nativeBuildInputs ++ [ atdts ];
-    propagatedBuildInputs = old.propagatedBuildInputs ++ [ findlib ];
   });
 
   eris = osuper.eris.overrideAttrs (o: {
@@ -1360,11 +1353,6 @@ with oself;
   };
 
   goblint-cil = osuper.goblint-cil.overrideAttrs (old: {
-    version = "2.2.1";
-    src = fetchurl {
-      url = "https://github.com/goblint/cil/releases/download/2.2.1/goblint-cil-2.2.1.tbz";
-      hash = "sha256-wfq1wg7tc7LwIMBYta6IL8MUZdEztaBtxjuBFNik+ZE=";
-    };
     buildInputs = (old.buildInputs or [ ]) ++ [ ppxlib ];
   });
 
@@ -1420,13 +1408,6 @@ with oself;
   graphql-async = callPackage ./graphql/async.nix { };
 
   graphql-cohttp = osuper.graphql-cohttp.overrideAttrs (o: {
-    # https://github.com/NixOS/nixpkgs/pull/170664
-    nativeBuildInputs = [
-      ocaml
-      dune
-      findlib
-      crunch
-    ];
     postPatch = ''
       substituteInPlace "graphql-cohttp/src/graphql_websocket.ml" \
         --replace-fail "~flush:true" ""
@@ -1529,19 +1510,6 @@ with oself;
     minimalOCamlVersion = "4.14";
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkg-config ];
     buildInputs = (old.buildInputs or [ ]) ++ [ camlid ];
-  });
-
-  hol_light = osuper.hol_light.overrideAttrs (_: {
-    version = "3.2.0";
-    src = fetchurl {
-      url = "https://github.com/jrh13/hol-light/archive/refs/tags/Release-3.2.0.tar.gz";
-      hash = "sha256-O5zRCz8bq/YVOOtGf9wkvum637lvi89/nOmkSCLdrdk=";
-    };
-    patches = [ ];
-    postPatch = ''
-      substituteInPlace Makefile \
-        --replace-fail '-package zarith -o ocaml-hol' '-package zarith,findlib -o ocaml-hol'
-    '';
   });
 
   hxd = osuper.hxd.overrideAttrs (o: {
@@ -2335,10 +2303,6 @@ with oself;
     ];
   });
 
-  minisat = osuper.minisat.overrideAttrs (_: {
-    NIX_CFLAGS_COMPILE = lib.optionalString stdenv.hostPlatform.isDarwin "-I${lib.getDev libcxx}/include/c++/v1";
-  });
-
   morbig = osuper.morbig.overrideAttrs (_: {
     postPatch = ''
       substituteInPlace src/jsonHelpers.ml --replace-fail \
@@ -3062,11 +3026,6 @@ with oself;
   ppx_import = (osuper.ppx_import.override { version = "1.13.0"; }).overrideAttrs (o: {
     patches = [ ];
     buildInputs = [ ppxlib ];
-    checkInputs = [
-      ounit
-      ppx_deriving
-      ppx_sexp_conv
-    ];
     propagatedBuildInputs = [ ];
   });
 
@@ -3107,9 +3066,6 @@ with oself;
   ppx_deriving_cmdliner = osuper.ppx_deriving_cmdliner.overrideAttrs (o: {
     patches = o.patches ++ [ ./ppx_deriving_cmdliner.patch ];
     buildInputs = [ ppxlib ];
-    checkInputs = [
-      (alcotest.override { cmdliner = cmdliner_1; })
-    ];
     postPatch = ''
       substituteInPlace src/dune --replace-fail "runtime result" "runtime"
       substituteInPlace test/dune --replace-fail "alcotest result" "alcotest"
@@ -3128,14 +3084,6 @@ with oself;
       patches = (old.patches or [ ]) ++ [ ./ppx_deriving_hash-recursive-alias.patch ];
     }
   );
-
-  ppx_deriving_protobuf = osuper.ppx_deriving_protobuf.overrideAttrs (o: {
-    buildInputs = [
-      dune-configurator
-      ppxlib
-    ];
-    propagatedBuildInputs = [ ppx_deriving ];
-  });
 
   ppx_deriving_yaml = osuper.ppx_deriving_yaml.overrideAttrs (o: {
     doCheck = false;
@@ -3420,11 +3368,6 @@ with oself;
           --replace-fail '(< %{version:ppxlib} 0.36)' 'false' \
           --replace-fail '(>= %{version:ppxlib} 0.36)' 'true'
       '';
-    propagatedBuildInputs = [
-      ppxlib
-      rpclib
-      ppx_deriving
-    ];
   });
 
   rock = osuper.rock.overrideAttrs (_: {
@@ -3710,21 +3653,16 @@ with oself;
             sha256 = "sha256-mePi6/TXtxgtLYLyHRAdnRcgeldCVgUaPY+MZXSzC6U=";
           };
         }
-    // lib.optionalAttrs (lib.versionAtLeast ocaml.version "5.2") {
-      version = "2.15.1";
-      src = builtins.fetchurl {
-        url = "https://github.com/ocaml-multicore/ocaml-uring/releases/download/v2.15.1/uring-2.15.1.tbz";
-        sha256 = "sha256-j7ivQPKDbOIqjycknQsSI+eQjrAv3U66tWmEIUTdwLE=";
-      };
-    }
     # Eio 1.6 on OCaml 5.2 and 5.3 still needs APIs removed in uring 2.15.2.
-    // lib.optionalAttrs (lib.versionAtLeast ocaml.version "5.4") {
-      version = "2.15.2";
-      src = fetchurl {
-        url = "https://github.com/ocaml-multicore/ocaml-uring/releases/download/v2.15.2/uring-2.15.2.tbz";
-        hash = "sha256-zJxaSUKEF8DxNxFZ3m8yjvokdyY7NFl+ls0f4B6ePpA=";
-      };
-    }
+    //
+      lib.optionalAttrs (lib.versionAtLeast ocaml.version "5.2" && lib.versionOlder ocaml.version "5.4")
+        {
+          version = "2.15.1";
+          src = builtins.fetchurl {
+            url = "https://github.com/ocaml-multicore/ocaml-uring/releases/download/v2.15.1/uring-2.15.1.tbz";
+            sha256 = "sha256-j7ivQPKDbOIqjycknQsSI+eQjrAv3U66tWmEIUTdwLE=";
+          };
+        }
   );
 
   uspf = buildDunePackage {
