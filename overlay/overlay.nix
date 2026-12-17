@@ -34,10 +34,6 @@ in
   # Override `pkgs.nix` to the unstable channel
   nix = super.nixVersions.latest;
 
-  nix-eval-jobs = super.nix-eval-jobs.override {
-    nixComponents = super.nixVersions.nixComponents_2_35;
-  };
-
   # Other packages
 
   abella = self.ocamlPackages.buildDunePackage {
