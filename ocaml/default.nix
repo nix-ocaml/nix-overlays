@@ -38,7 +38,6 @@
   pam,
   pkg-config,
   python3,
-  rocq-core,
   lmdb,
   curl-oc,
   libsodium,
@@ -544,12 +543,20 @@ with oself;
     '';
   };
 
-  charon = osuper.charon.overrideAttrs (old: {
-    buildInputs = [ ppxlib ];
-    patches =
-      (old.patches or [ ])
-      ++ lib.optional (lib.versionOlder ocaml.version "5.1") ./charon-list-find-index.patch;
-  });
+  # buildDunePackage checks the compiler version before overrideAttrs runs.
+  charon = callPackage "${path}/pkgs/development/ocaml-modules/charon" {
+    buildDunePackage =
+      args:
+      buildDunePackage (
+        lib.extends (_: old: {
+          minimalOCamlVersion = "4.14";
+          buildInputs = [ ppxlib ];
+          patches =
+            (old.patches or [ ])
+            ++ lib.optional (lib.versionOlder ocaml.version "5.1") ./charon-list-find-index.patch;
+        }) args
+      );
+  };
 
   cmarkit = osuper.cmarkit.overrideAttrs (_: {
     buildPhase = "${topkg.buildPhase} --with-cmdliner true";
@@ -614,8 +621,8 @@ with oself;
       # OCaml 5.6 needs these shared types when consuming Cascade's public interfaces.
       postPatch = (old.postPatch or "") + ''
         substituteInPlace lib/dune \
-          --replace-fail "  values_intf" "" \
-          --replace-fail "  properties_intf" ""
+          --replace-fail $'  values_intf\n' "" \
+          --replace-fail $'  properties_intf\n' ""
         substituteInPlace test/cram/public_modules.t/run.t \
           --replace-fail $'  Properties\n' $'  Properties\n  Properties_intf\n' \
           --replace-fail $'  Values\n' $'  Values\n  Values_intf\n'
@@ -1115,16 +1122,12 @@ with oself;
   };
 
   farith = osuper.farith.overrideAttrs (o: {
-    nativeBuildInputs = (o.nativeBuildInputs or [ ]) ++ [ rocq-core ];
+    propagatedBuildInputs = o.propagatedBuildInputs ++ [ base ];
+    # The release ships the extracted OCaml sources. Regenerating them would
+    # pull Rocq's own OCaml toolchain into the build.
     postPatch = ''
-      substituteInPlace dune-project \
-        --replace-fail "(lang dune 3.0)" "(lang dune 3.21)"
-      substituteInPlace dune-project \
-        --replace-fail "(using coq 0.3)" "(using rocq 0.11)"
-      substituteInPlace thry/dune \
-        --replace-fail "(coq.theory" "(rocq.theory"
-      substituteInPlace extract/dune \
-        --replace-fail "(coq.extraction" "(rocq.extraction"
+      substituteInPlace dune-project --replace-fail "(using coq 0.3)" ""
+      echo '(data_only_dirs thry extract extracted)' >> dune
     '';
   });
 
