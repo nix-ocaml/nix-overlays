@@ -28,7 +28,12 @@ in
 {
   top-level-packages =
     with pkgs;
-    [ melange-relay-compiler ]
+    [
+      melange-relay-compiler
+      fff-cli
+      fff-mcp
+      fff-nvim
+    ]
     ++ lib.optionals stdenv.isLinux [
       esy
       kubernetes

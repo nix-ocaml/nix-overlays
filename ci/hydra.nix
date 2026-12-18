@@ -99,7 +99,12 @@ with filter;
   };
 
   build_top-level-packages = {
-    inherit (pkgs) terraform; # melange-relay-compiler
+    inherit (pkgs)
+      terraform
+      fff-cli
+      fff-mcp
+      fff-nvim
+      ;
   }
   // (
     if stdenv.isLinux then

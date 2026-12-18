@@ -86,6 +86,7 @@ jobs:
       matrix:
         setup:
           - { os: ubuntu-latest, target: x86_64-linux }
+          - { os: ubuntu-26.04-arm, target: aarch64-linux }
           - { os: macos-latest, target: aarch64-darwin }
     name: Native (Top-level) packages (${{ matrix.setup.os }})
     runs-on: ${{ matrix.setup.os }}

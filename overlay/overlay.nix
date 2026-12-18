@@ -450,6 +450,12 @@ in
     ;
   cockroachdb = self.cockroachdb-21_1_x;
 
+  inherit (callPackage ../fff-cli { })
+    fff-cli
+    fff-mcp
+    fff-nvim
+    ;
+
   dune-dev = self.ocamlPackages.dune_3.overrideAttrs (_: {
     src = super.fetchFromGitHub {
       owner = "ocaml";
