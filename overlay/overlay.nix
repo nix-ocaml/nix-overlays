@@ -116,6 +116,11 @@ in
         hash = "sha256-zSo4ps/lcFXacU8hW2cyIm4rFGYUkz+D9Nut2l+bEXw=";
       };
       minimalOCamlVersion = "5.2";
+      # Dune 3.25 follows (package ...) into Why3's split outputs.
+      # Only the local installation and test binaries are needed here.
+      postPatch = ''
+        substituteInPlace tests/dune --replace-fail '(package why3find)' '../why3find.install'
+      '';
       # The tests now ship their own fake prover.
       nativeCheckInputs = [
         why3
