@@ -456,6 +456,11 @@ in
     fff-nvim
     ;
 
+  git-cow = callPackage ../git-cow { };
+  tmux = callPackage ../tmux {
+    tmux = super.tmux;
+  };
+
   dune-dev = self.ocamlPackages.dune_3.overrideAttrs (_: {
     src = super.fetchFromGitHub {
       owner = "ocaml";

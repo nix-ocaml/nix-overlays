@@ -33,6 +33,8 @@ in
       fff-cli
       fff-mcp
       fff-nvim
+      git-cow
+      tmux
     ]
     ++ lib.optionals stdenv.isLinux [
       esy

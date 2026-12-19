@@ -104,6 +104,8 @@ with filter;
       fff-cli
       fff-mcp
       fff-nvim
+      git-cow
+      tmux
       ;
   }
   // (
