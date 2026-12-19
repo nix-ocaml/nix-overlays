@@ -1,5 +1,6 @@
 {
   lib,
+  cacert,
   fetchFromGitHub,
   fetchurl,
   oself,
@@ -216,6 +217,7 @@ with oself;
     doCheck = true;
     checkInputs = [
       alcotest
+      cacert
       ptime
     ];
     meta = neo4j_packstream.meta // {

@@ -1,6 +1,7 @@
 {
   path,
   bzip2,
+  cacert,
   bash,
   buildPackages,
   cmake,
@@ -1288,6 +1289,11 @@ with oself;
     ];
     doCheck = lib.versionAtLeast ppx_deriving.version "6.2";
     checkInputs = [ ppx_deriving ];
+    checkPhase = ''
+      runHook preCheck
+      dune build --only-packages ppx_elpi --profile release -j "$NIX_BUILD_CORES" @runtest-ppx
+      runHook postCheck
+    '';
     meta = elpi.meta // {
       description = "PPX extension for embedding Elpi in OCaml";
     };
@@ -1305,7 +1311,18 @@ with oself;
       elpi
       yojson
     ];
+    # Keep the findlib paths for the dependencies of the dynamically loaded plugin.
+    postPatch = ''
+      substituteInPlace elpi-json/test/dune \
+        --replace-fail 'OCAMLPATH %{workspace_root}/../install/default/lib' \
+          'OCAMLPATH %{workspace_root}/../install/default/lib:%{env:OCAMLPATH=}'
+    '';
     doCheck = true;
+    checkPhase = ''
+      runHook preCheck
+      dune runtest -p elpi-json -j "$NIX_BUILD_CORES" elpi-json
+      runHook postCheck
+    '';
     meta = elpi.meta // {
       description = "Yojson bindings for Elpi";
     };
@@ -3183,10 +3200,14 @@ with oself;
     };
     propagatedBuildInputs = [ ppxlib ];
     doCheck = true;
+    # Newer ppxlib versions print nested functions differently. Derive
+    # the implementation directly and still check it against the interface.
+    postPatch = lib.optionalString (lib.versionAtLeast ppxlib.version "0.36") ''
+      sed -i '/^\[@@deriving_inline make\]/,/^\[@@@end\]/c\[@@deriving make]' test/variant_types.ml
+    '';
     checkInputs = [
       ounit2
       ppx_show
-      bisect_ppx
     ];
     meta = {
       description = "PPX deriver for generating make functions";
@@ -3309,7 +3330,16 @@ with oself;
 
   ppx_repr = disableTests osuper.ppx_repr;
 
-  ppx_show = osuper.ppx_show.overrideAttrs (_: {
+  ppx_show = osuper.ppx_show.overrideAttrs (old: {
+    # OCaml 5.5 rejects an empty explicit list of quantified variables.
+    postPatch = lib.optionalString (lib.versionAtLeast ocaml.version "5.5") ''
+      substituteInPlace src/ppx_show.ml \
+        --replace-fail 'let constraint_ =' \
+          'let constraint_ = if td.ptype_params = [] then type_of_type_decl td else'
+    '';
+    # Consumers of the rewriter also need ppxlib and stdcompat.
+    propagatedBuildInputs = old.buildInputs;
+    buildInputs = [ ];
     src = fetchFromGitHub {
       owner = "anmonteiro";
       repo = "ppx_show";
@@ -4118,6 +4148,7 @@ with oself;
   if lib.hasPrefix "5." osuper.ocaml.version then
     (import ./ocaml5.nix {
       inherit
+        cacert
         oself
         osuper
         lib
