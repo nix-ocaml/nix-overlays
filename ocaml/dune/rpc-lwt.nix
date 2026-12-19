@@ -4,7 +4,6 @@
   dune-rpc,
   lwt,
   csexp,
-  dyn,
   result,
 }:
 
@@ -19,5 +18,4 @@ buildDunePackage {
     result
   ];
   dontAddPrefix = true;
-  inherit (dyn) preBuild;
 }
