@@ -3331,8 +3331,8 @@ with oself;
   ppx_repr = disableTests osuper.ppx_repr;
 
   ppx_show = osuper.ppx_show.overrideAttrs (old: {
-    # OCaml 5.5 rejects an empty explicit list of quantified variables.
-    postPatch = lib.optionalString (lib.versionAtLeast ocaml.version "5.5") ''
+    # OCaml 5.3 and later reject an empty explicit list of quantified variables.
+    postPatch = lib.optionalString (lib.versionAtLeast ocaml.version "5.3") ''
       substituteInPlace src/ppx_show.ml \
         --replace-fail 'let constraint_ =' \
           'let constraint_ = if td.ptype_params = [] then type_of_type_decl td else'

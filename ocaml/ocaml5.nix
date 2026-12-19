@@ -353,6 +353,9 @@ with oself;
         pname = "ppx_antithesis";
         inherit (antithesis) version src;
         minimalOCamlVersion = "5.1";
+        # Before OCaml 5.4, use ppxlib's labeled tuple encoding in expansion
+        # tests and omit the labeled field from the compiled format test.
+        patches = lib.optional (lib.versionOlder ocaml.version "5.4") ./ppx_antithesis-ocaml-5.3.patch;
         propagatedBuildInputs = [
           antithesis
           ppxlib
