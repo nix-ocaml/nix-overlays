@@ -61,15 +61,6 @@ in
     inherit (super.abella) meta;
   };
 
-  gnuplot = super.gnuplot.overrideAttrs (old: {
-    # nixpkgs only installs the info output when X11 is enabled.
-    postInstall =
-      (old.postInstall or "")
-      + lib.optionalString stdenv.hostPlatform.isDarwin ''
-        make -C docs install-info
-      '';
-  });
-
   ocsigen-i18n = super.ocsigen-i18n.overrideAttrs (_: {
     version = "6.0.0";
     minimalOCamlVersion = "4.14";
@@ -203,11 +194,6 @@ in
       });
 
   solo5 = super.solo5.overrideAttrs (old: {
-    version = "0.14.0";
-    src = fetchurl {
-      url = "https://github.com/Solo5/solo5/releases/download/v0.14.0/solo5-v0.14.0.tar.gz";
-      hash = "sha256-MXZnfmmuoi7uw+wiMW463LNxyMgJzKwOp48951IytWI=";
-    };
     # Solo5 only builds the virtio image tooling on x86-64.
     installPhase =
       if stdenv.hostPlatform.isx86_64 then

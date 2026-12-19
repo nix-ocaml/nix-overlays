@@ -37,7 +37,6 @@
   ocsigen-i18n,
   pam,
   pkg-config,
-  python3,
   lmdb,
   curl-oc,
   libsodium,
@@ -454,10 +453,6 @@ with oself;
     };
   };
 
-  camlimages = osuper.camlimages.overrideAttrs (o: {
-    buildInputs = o.buildInputs ++ [ findlib ];
-  });
-
   camlid = buildDunePackage {
     pname = "camlid";
     version = "0.3";
@@ -562,16 +557,6 @@ with oself;
     buildPhase = "${topkg.buildPhase} --with-cmdliner true";
   });
 
-  cmdliner = (osuper.cmdliner.override { version = "2.1.2"; }).overrideAttrs (
-    old:
-    lib.optionalAttrs (old.version == "2.1.2") {
-      src = fetchurl {
-        url = "https://erratique.ch/software/cmdliner/releases/cmdliner-2.1.2.tbz";
-        hash = "sha256-g5XmIAViTDHJ9y0OaITVyW/sa/LF6N6L9+hLddZii50=";
-      };
-    }
-  );
-
   cudd = osuper.cudd.overrideAttrs (old: {
     version = "0.2";
     src = fetchurl {
@@ -597,23 +582,15 @@ with oself;
   cascade = osuper.cascade.overrideAttrs (
     old:
     {
+      # The release archive embeds the CLI version in dune-project.
       version = "1.3.0";
       src = fetchurl {
         url = "https://github.com/samoht/cascade/releases/download/1.3.0/cascade-1.3.0.tbz";
         hash = "sha256-YkAQCxvGL34z+CD6PX8jFV82+cd9F6Sd6eNVkUFBSgg=";
       };
-      propagatedBuildInputs = old.propagatedBuildInputs ++ [
-        fmt
-        markup
-        mtime
-      ];
-      buildInputs = old.buildInputs ++ [ cmdliner ];
-      nativeCheckInputs = old.nativeCheckInputs ++ [ python3 ];
       checkInputs = old.checkInputs ++ [
         alcotest
         astring
-        bytesrw
-        jsont
         re
       ];
     }
@@ -1062,53 +1039,28 @@ with oself;
     inherit (dune_3) src version;
     buildInputs = [ ];
     propagatedBuildInputs = [ pp ];
-    preBuild = "";
     meta = o.meta // {
       inherit (dune_3.meta) homepage;
     };
   });
-  dune-configurator = osuper.dune-configurator.overrideAttrs (_: {
-    preBuild = "";
-  });
-  ordering = osuper.ordering.overrideAttrs (_: {
-    preBuild = "";
-  });
-  dune-rpc = osuper.dune-rpc.overrideAttrs (_: {
-    buildInputs = [ ];
-    propagatedBuildInputs = [
-      csexp
-      stdune
-      ordering
-      pp
-      re
-      xdg
-      dyn
-      ocamlc-loc
-    ];
-    preBuild = "";
+  dune-rpc = osuper.dune-rpc.overrideAttrs (o: {
+    propagatedBuildInputs = o.propagatedBuildInputs ++ [ re ];
   });
   dune-rpc-lwt = callPackage ./dune/rpc-lwt.nix { };
-  dyn = osuper.dyn.overrideAttrs (o: {
-    propagatedBuildInputs = o.propagatedBuildInputs ++ [ pp ];
-    preBuild = "";
-  });
   # These packages have been merged into dune-rpc.
   dune-action-plugin = null;
   dune-glob = null;
   dune-private-libs = osuper.dune-private-libs.overrideAttrs (o: {
     propagatedBuildInputs = o.propagatedBuildInputs ++ [ pp ];
-    preBuild = "";
   });
   dune-site = osuper.dune-site.overrideAttrs (o: {
     propagatedBuildInputs = o.propagatedBuildInputs ++ [ pp ];
-    preBuild = "";
   });
   fiber = osuper.fiber.overrideAttrs (o: {
     propagatedBuildInputs = [
       dyn
       stdune
     ];
-    preBuild = "";
   });
   fiber-lwt = buildDunePackage {
     pname = "fiber-lwt";
@@ -1131,33 +1083,13 @@ with oself;
     '';
   });
 
-  fs-io = buildDunePackage {
-    pname = "fs-io";
-    inherit (dune_3) src version;
-  };
-  top-closure = buildDunePackage {
-    pname = "top-closure";
-    inherit (dune_3) src version;
-  };
   pp = osuper.pp.overrideAttrs (_: {
     doCheck = !(lib.versionOlder "5.3" ocaml.version);
   });
 
-  stdune = osuper.stdune.overrideAttrs (o: {
-    propagatedBuildInputs = o.propagatedBuildInputs ++ [
-      pp
-      fs-io
-      top-closure
-    ];
-    preBuild = "";
-  });
   windtrap = osuper.windtrap.overrideAttrs (_: {
     # The domain tests use Gc.Memprof.discard, available from OCaml 5.3.
     doCheck = lib.versionAtLeast ocaml.version "5.3";
-  });
-
-  xdg = osuper.xdg.overrideAttrs (o: {
-    preBuild = "";
   });
 
   aeneas = osuper.aeneas.overrideAttrs (o: {
@@ -1359,51 +1291,14 @@ with oself;
     buildInputs = (old.buildInputs or [ ]) ++ [ ppxlib ];
   });
 
-  gendarme = osuper.gendarme.overrideAttrs (old: {
-    version = "0.7.0";
-    src = fetchurl {
-      url = "https://github.com/bensmrs/gendarme/archive/refs/tags/0.7.tar.gz";
-      hash = "sha256-JOOZjrfNWsu3YcmlO0+VvR0UZNgOVv0WZbCjjTv3eZ0=";
-    };
-    meta = old.meta // {
-      changelog = "https://github.com/bensmrs/gendarme/releases/tag/0.7";
-    };
-  });
-
-  gendarme-cbor = callPackage ./gendarme/encoder.nix {
-    format = cbor;
-    name = "cbor";
-    description = "Marshal OCaml data structures to CBOR";
-  };
-  gendarme-msgpack = callPackage ./gendarme/encoder.nix {
-    format = msgpck;
-    name = "msgpack";
-    description = "Marshal OCaml data structures to MessagePack";
-  };
-  gendarme-otoml = callPackage ./gendarme/encoder.nix {
-    format = otoml;
-    name = "otoml";
-    description = "Marshal OCaml data structures to TOML using Otoml";
-  };
-  gendarme-to-ml = callPackage ./gendarme/encoder.nix {
-    format = toml;
-    name = "to-ml";
-    description = "Marshal OCaml data structures to TOML using To.ml";
-  };
-  gendarme-toml = osuper.gendarme-toml.overrideAttrs (old: {
-    propagatedBuildInputs = [ gendarme-otoml ];
-    meta = old.meta // {
-      description = "Metapackage for TOML marshalling using Gendarme";
-    };
-  });
-  ppx_marshal = osuper.ppx_marshal.overrideAttrs (old: {
-    checkInputs = old.checkInputs ++ [
-      gendarme-cbor
-      gendarme-msgpack
-      gendarme-otoml
-      gendarme-to-ml
-    ];
-  });
+  gendarme = osuper.gendarme.overrideAttrs (
+    old:
+    lib.optionalAttrs (old.version == "0.7") {
+      # The 0.7 tag was published on opam as 0.7.0.
+      version = "0.7.0";
+      inherit (osuper.gendarme) src;
+    }
+  );
 
   graphql_parser = callPackage ./graphql/parser.nix { };
   graphql = callPackage ./graphql { };
@@ -1515,10 +1410,7 @@ with oself;
     buildInputs = (old.buildInputs or [ ]) ++ [ camlid ];
   });
 
-  hxd = osuper.hxd.overrideAttrs (o: {
-    buildInputs = o.buildInputs ++ [ dune-configurator ];
-    doCheck = false;
-  });
+  hxd = disableTests osuper.hxd;
 
   hyper = callPackage ./hyper { };
 
@@ -2208,11 +2100,7 @@ with oself;
   ocamlmerlin-mlx = osuper.ocamlmerlin-mlx.override { ppxlib = ppxlib_gt_0_37; };
 
   ocamlformat-mlx-lib = osuper.ocamlformat-mlx-lib.overrideAttrs (old: {
-    minimalOCamlVersion = "4.14";
-    propagatedBuildInputs = old.propagatedBuildInputs ++ [
-      cmdliner
-      uutf
-    ];
+    propagatedBuildInputs = old.propagatedBuildInputs ++ [ uutf ];
   });
 
   mustache = osuper.mustache.overrideAttrs (o: {
@@ -2433,20 +2321,9 @@ with oself;
     else
       null;
 
-  ocsigen-dune-rules = osuper.ocsigen-dune-rules.overrideAttrs (old: {
-    src = old.src.overrideAttrs (_: {
-      hash = "sha256-GZMvy5irs+36EkQdYKrO3GPcOwnc9c/E5RndzlKTdO4=";
-    });
-  });
-
   ocsigen-ppx-rpc = osuper.ocsigen-ppx-rpc.override { ppxlib = ppxlib_gt_0_37; };
 
   ocsigen-start = osuper.ocsigen-start.overrideAttrs (old: {
-    version = "9.0.0";
-    src = fetchurl {
-      url = "https://github.com/ocsigen/ocsigen-start/archive/refs/tags/9.0.0.tar.gz";
-      hash = "sha256-/cfSTIdJLTqPgxX63lWECi58/y/lPYJpZzywHbA9d48=";
-    };
     propagatedBuildInputs = old.propagatedBuildInputs ++ [
       (ocsigen-i18n.override { ocamlPackages = oself; })
       ocsipersist-pgsql-config
@@ -2455,12 +2332,7 @@ with oself;
   });
 
   ocsigen-toolkit = osuper.ocsigen-toolkit.overrideAttrs (_: {
-    version = "5.0.0";
     minimalOCamlVersion = "5.1";
-    src = fetchurl {
-      url = "https://github.com/ocsigen/ocsigen-toolkit/archive/refs/tags/5.0.0.tar.gz";
-      hash = "sha256-Bepp2aHX172VuvKjQHuBgbSy11+jCjO1106LqWcFDnE=";
-    };
   });
 
   ocsipersist-lib = osuper.ocsipersist-lib.overrideAttrs (o: {
@@ -2965,8 +2837,6 @@ with oself;
         }
       else
         o.src;
-
-    nativeBuildInputs = o.nativeBuildInputs ++ [ pkg-config ];
 
     postPatch = ''
       substituteInPlace lib/dune --replace-fail " bigarray" ""
