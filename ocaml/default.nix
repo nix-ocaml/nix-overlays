@@ -126,6 +126,22 @@ with oself;
   janeStreet = if lib.versionAtLeast ocaml.version "5.1" then janeStreet_0_17 else janeStreet_0_16;
   ocaml-crunch = crunch;
 
+  adapton = buildDunePackage {
+    pname = "adapton";
+    version = "0.1.0";
+    minimalOCamlVersion = "4.14";
+    src = fetchurl {
+      url = "https://github.com/Adapton/adapton-ml/releases/download/v0.1.0/adapton-0.1.0.tbz";
+      hash = "sha256-4fG8wTksD0rALL5sXkVTF2OBBHCVpwe9PT9guE4YLOQ=";
+    };
+    doCheck = true;
+    meta = {
+      description = "Demand-driven incremental computation for OCaml";
+      homepage = "https://adapton.org";
+      license = lib.licenses.asl20;
+    };
+  };
+
   afl-persistent = buildDunePackage {
     pname = "afl-persistent";
     version = "1.4";
@@ -217,10 +233,10 @@ with oself;
   );
 
   asn1-combinators = osuper.asn1-combinators.overrideAttrs (_: {
-    version = "0.4.0";
+    version = "0.4.1";
     src = fetchurl {
-      url = "https://github.com/mirleft/ocaml-asn1-combinators/releases/download/v0.4.0/asn1-combinators-0.4.0.tbz";
-      hash = "sha256-v5yqAcMDEqQAnKo+ZU4Ba+fJn8L+/NTUty+zLBAqBbY=";
+      url = "https://github.com/mirleft/ocaml-asn1-combinators/releases/download/v0.4.1/asn1-combinators-0.4.1.tbz";
+      hash = "sha256-FaeZd8BsmCgpZWlVcILKkl1UP6CHG2t44UnWEQidCHE=";
     };
   });
 
@@ -536,6 +552,79 @@ with oself;
       substituteInPlace src/dune --replace-fail "result" ""
       substituteInPlace src/cfg.mli --replace-fail "Result.result" "result"
     '';
+  };
+
+  charrua = osuper.charrua.overrideAttrs (old: {
+    version = "3.3.0";
+    src = fetchurl {
+      url = "https://github.com/mirage/charrua/releases/download/v3.3.0/charrua-3.3.0.tbz";
+      hash = "sha256-nslDlmaJL8TMn7Cycc2/YIamfVX9FgW6AQ4+Y5+B5oA=";
+    };
+    propagatedBuildInputs = lib.remove cstruct old.propagatedBuildInputs;
+  });
+
+  charrua-server = osuper.charrua-server.overrideAttrs (old: {
+    propagatedBuildInputs = lib.remove cstruct old.propagatedBuildInputs;
+    checkInputs = [
+      alcotest
+      tcpip
+    ];
+  });
+
+  charrua-client = buildDunePackage {
+    pname = "charrua-client";
+    inherit (charrua) version src;
+    propagatedBuildInputs = [
+      arp
+      charrua
+      cstruct
+      duration
+      ethernet
+      fmt
+      ipaddr
+      logs
+      lwt
+      macaddr
+      mirage-crypto-rng
+      mirage-mtime
+      mirage-net
+      mirage-sleep
+      randomconv
+      tcpip
+    ];
+    doCheck = true;
+    checkInputs = [
+      alcotest
+      charrua-server
+    ];
+    meta = charrua.meta // {
+      description = "DHCP client library";
+    };
+  };
+
+  charrua-unix = buildDunePackage {
+    pname = "charrua-unix";
+    inherit (charrua) version src;
+    buildInputs = [
+      charrua
+      charrua-server
+      cmdliner
+      duration
+      fmt
+      ipaddr
+      logs
+      lwt
+      lwt_log
+      mtime
+      rawlink-lwt
+      tcpip
+      tuntap
+    ];
+    meta = charrua.meta // {
+      description = "Unix DHCP daemon";
+      mainProgram = "charruad";
+      platforms = lib.platforms.unix;
+    };
   };
 
   # buildDunePackage checks the compiler version before overrideAttrs runs.
@@ -996,6 +1085,33 @@ with oself;
 
   dream-livereload = callPackage ./dream-livereload { };
 
+  dream-mirage = buildDunePackage {
+    pname = "dream-mirage";
+    inherit (dream) version src;
+    minimalOCamlVersion = "4.13";
+    buildInputs = [ lwt_ppx ];
+    propagatedBuildInputs = [
+      bigarray-compat
+      bigstringaf
+      digestif
+      dream
+      dream-httpaf
+      dream-pure
+      duration
+      h2
+      lwt
+      mimic
+      mirage-time
+      paf
+      rresult
+      tcpip
+      tls-mirage
+    ];
+    meta = dream.meta // {
+      description = "Dream web framework for MirageOS";
+    };
+  };
+
   dream-serve = callPackage ./dream-serve { };
 
   multicore-magic-dscheck =
@@ -1151,10 +1267,71 @@ with oself;
     else
       null;
 
-  elpi = (osuper.elpi.override { version = "4.1.1"; }).overrideAttrs (old: {
+  elpi = osuper.elpi.overrideAttrs (old: {
+    version = "4.1.3";
+    src = fetchurl {
+      url = "https://github.com/LPCIC/elpi/releases/download/v4.1.3/elpi-4.1.3.tbz";
+      hash = "sha256-u1BdbR8NWh2NcWe8+sVPim9pGtCa7xaMjahAzs/1Zpk=";
+    };
     minimalOCamlVersion = "4.13";
     nativeBuildInputs = old.nativeBuildInputs ++ [ atdts ];
   });
+
+  ppx_elpi = buildDunePackage {
+    pname = "ppx_elpi";
+    inherit (elpi) version src;
+    minimalOCamlVersion = "4.13";
+    propagatedBuildInputs = [
+      elpi
+      ppxlib
+      re
+    ];
+    doCheck = lib.versionAtLeast ppx_deriving.version "6.2";
+    checkInputs = [ ppx_deriving ];
+    meta = elpi.meta // {
+      description = "PPX extension for embedding Elpi in OCaml";
+    };
+  };
+
+  elpi-json = buildDunePackage {
+    pname = "elpi-json";
+    inherit (elpi) version src;
+    minimalOCamlVersion = "4.14";
+    buildInputs = [
+      ppx_deriving
+      ppx_elpi
+    ];
+    propagatedBuildInputs = [
+      elpi
+      yojson
+    ];
+    doCheck = true;
+    meta = elpi.meta // {
+      description = "Yojson bindings for Elpi";
+    };
+  };
+
+  elpi-lsp =
+    if lib.versionAtLeast lsp.version "1.20" && lib.versionOlder lsp.version "1.29" then
+      buildDunePackage {
+        pname = "elpi-lsp";
+        inherit (elpi) version src;
+        minimalOCamlVersion = "4.14";
+        buildInputs = [
+          elpi
+          sel
+          lsp
+          ppx_optcomp
+          jsonrpc
+          yojson
+        ];
+        meta = elpi.meta // {
+          description = "Language server for Elpi";
+          mainProgram = "elpi-lsp";
+        };
+      }
+    else
+      null;
 
   eris = osuper.eris.overrideAttrs (o: {
     postPatch = (o.postPatch or "") + ''
@@ -1255,6 +1432,18 @@ with oself;
   gluten-async = callPackage ./gluten/async.nix { };
   gluten-eio =
     if lib.versionAtLeast ocaml.version "5.0" then callPackage ./gluten/eio.nix { } else null;
+
+  google-drive-ocamlfuse = osuper.google-drive-ocamlfuse.overrideAttrs (old: {
+    version = "0.9.2";
+    src = fetchurl {
+      url = "https://github.com/astrada/google-drive-ocamlfuse/archive/refs/tags/v0.9.2.tar.gz";
+      hash = "sha256-oJL8XvQAtBqSU2EgQd/LhkKLqTXNkNwBs401pEpP5X0=";
+    };
+    buildInputs = old.buildInputs ++ [
+      camlidl
+      cryptokit
+    ];
+  });
 
   grenier = osuper.grenier.overrideAttrs (_: {
     postPatch = ''
@@ -2095,6 +2284,29 @@ with oself;
         ];
       };
 
+  mlsolver = buildDunePackage {
+    pname = "mlsolver";
+    version = "1.6.1";
+    minimalOCamlVersion = "4.12";
+    src = fetchurl {
+      url = "https://github.com/tcsprojects/mlsolver/archive/refs/tags/v1.6.1.tar.gz";
+      hash = "sha256-4RTK52q02u58NNCkS0td6LZWbF2E3NZ1BQn5eN7jbDk=";
+    };
+    propagatedBuildInputs = [
+      extlib
+      ocaml-sat-solvers
+      pgsolver
+      tcs-lib
+    ];
+    doCheck = true;
+    meta = {
+      description = "Satisfiability and validity solver for modal fixpoint logics";
+      homepage = "https://github.com/tcsprojects/mlsolver";
+      license = lib.licenses.bsd3;
+      mainProgram = "mlsolver";
+    };
+  };
+
   mlx = osuper.mlx.override { ppxlib = ppxlib_gt_0_37; };
 
   ocamlmerlin-mlx = osuper.ocamlmerlin-mlx.override { ppxlib = ppxlib_gt_0_37; };
@@ -2235,6 +2447,53 @@ with oself;
     doCheck = true;
   };
 
+  neo4j_packstream = buildDunePackage {
+    pname = "neo4j_packstream";
+    version = "0.6.0";
+    minimalOCamlVersion = "4.14";
+    src = fetchurl {
+      url = "https://github.com/jeong-sik/ocaml-neo4j-bolt/archive/refs/tags/v0.6.0.tar.gz";
+      hash = "sha256-KO5OqxrjLj7GW6U3sjA8AXdV09iOojxdONXLDpAwNZc=";
+    };
+    doCheck = true;
+    meta = {
+      description = "PackStream binary serialization for the Neo4j Bolt protocol";
+      homepage = "https://github.com/jeong-sik/ocaml-neo4j-bolt";
+      license = lib.licenses.mit;
+    };
+  };
+
+  neo4j_bolt_common = buildDunePackage {
+    pname = "neo4j_bolt_common";
+    inherit (neo4j_packstream) version src;
+    minimalOCamlVersion = "4.14";
+    doCheck = true;
+    checkInputs = [ alcotest ];
+    meta = neo4j_packstream.meta // {
+      description = "Shared utilities for Neo4j Bolt clients";
+    };
+  };
+
+  neo4j_bolt = buildDunePackage {
+    pname = "neo4j_bolt";
+    inherit (neo4j_packstream) version src;
+    minimalOCamlVersion = "4.14";
+    buildInputs = [ lwt_ppx ];
+    propagatedBuildInputs = [
+      neo4j_bolt_common
+      neo4j_packstream
+      lwt
+      lwt_ssl
+      ssl
+      yojson
+    ];
+    doCheck = true;
+    checkInputs = [ alcotest ];
+    meta = neo4j_packstream.meta // {
+      description = "Neo4j Bolt client for Lwt";
+    };
+  };
+
   npy = osuper.npy.overrideAttrs (_: {
     postPatch = ''
       substituteInPlace src/dune --replace-fail " bigarray" ""
@@ -2360,10 +2619,10 @@ with oself;
 
   ocaml-migrate-types = callPackage ./ocaml-migrate-types { };
   tw = osuper.tw.overrideAttrs (old: {
-    version = "1.3.0";
+    version = "1.3.1";
     src = fetchurl {
-      url = "https://github.com/samoht/tw/releases/download/1.3.0/tw-1.3.0.tbz";
-      hash = "sha256-qqSjGnsSpcR1QvjNh9ObNzME+QsuAhJCr3PM3MQ7ooE=";
+      url = "https://github.com/samoht/tw/releases/download/1.3.1/tw-1.3.1.tbz";
+      hash = "sha256-lZ0b7QgGtjuKTdXFgPpjFdsW8ER6PkAInaanO2/0Uh4=";
     };
     nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ js_of_ocaml-compiler ];
     propagatedBuildInputs = old.propagatedBuildInputs ++ [
@@ -2807,6 +3066,19 @@ with oself;
       ppx_sexp_conv
     ];
   });
+
+  pgsolver = osuper.pgsolver.overrideAttrs (_: {
+    version = "5.0";
+    minimalOCamlVersion = "4.12";
+    src = fetchurl {
+      url = "https://github.com/tcsprojects/pgsolver/archive/refs/tags/v5.0.tar.gz";
+      hash = "sha256-xMLkG5wtO9vLib6CVnzDS2Rqigkwa0GirrPtJxAFhAs=";
+    };
+    # The release now declares public_names for the installed tools.
+    patchPhase = null;
+    doCheck = true;
+  });
+
   pgx_eio = if lib.versionAtLeast ocaml.version "5.0" then osuper.pgx_eio else null;
 
   piaf = if lib.versionAtLeast ocaml.version "5.0" then callPackage ./piaf { } else null;
@@ -2901,6 +3173,27 @@ with oself;
     buildInputs = [ ppxlib ];
     propagatedBuildInputs = [ ];
   });
+
+  ppx_make = buildDunePackage {
+    pname = "ppx_make";
+    version = "0.4.0";
+    src = fetchurl {
+      url = "https://github.com/bn-d/ppx_make/archive/refs/tags/v0.4.0.tar.gz";
+      hash = "sha256-enLUhI9SC6xRuDdmEQHL0mvI30IFjKLRk3bJeSXxDCE=";
+    };
+    propagatedBuildInputs = [ ppxlib ];
+    doCheck = true;
+    checkInputs = [
+      ounit2
+      ppx_show
+      bisect_ppx
+    ];
+    meta = {
+      description = "PPX deriver for generating make functions";
+      homepage = "https://github.com/bn-d/ppx_make";
+      license = lib.licenses.mit;
+    };
+  };
 
   ppx_optint = buildDunePackage {
     pname = "ppx_optint";
@@ -3132,6 +3425,36 @@ with oself;
 
       inherit (topkg) installPhase;
     };
+
+  rawlink = buildDunePackage {
+    pname = "rawlink";
+    version = "2.1";
+    minimalOCamlVersion = "4.09";
+    src = fetchurl {
+      url = "https://github.com/haesbaert/rawlink/releases/download/v2.1/rawlink-2.1.tbz";
+      hash = "sha256-BGuUUOcbsT8tRO/NSeXOdYUNOL8r9T2p5i/ZalGzhs4=";
+    };
+    buildInputs = [ ppx_cstruct ];
+    propagatedBuildInputs = [ cstruct ];
+    meta = {
+      description = "Portable library for raw link-layer packets";
+      homepage = "https://github.com/haesbaert/rawlink";
+      license = lib.licenses.isc;
+      platforms = lib.platforms.unix;
+    };
+  };
+
+  rawlink-lwt = buildDunePackage {
+    pname = "rawlink-lwt";
+    inherit (rawlink) version src;
+    propagatedBuildInputs = [
+      lwt
+      rawlink
+    ];
+    meta = rawlink.meta // {
+      description = "Lwt bindings for Rawlink";
+    };
+  };
 
   reanalyze = osuper.reanalyze.overrideAttrs (o: {
     version = "2.27.0";
@@ -3591,10 +3914,10 @@ with oself;
   utcp = osuper.utcp.overrideAttrs (
     old:
     lib.optionalAttrs (lib.versionAtLeast ocaml.version "5.5" && !stdenv.hostPlatform.isWindows) {
-      version = "0.0.10";
+      version = "0.0.11";
       src = fetchurl {
-        url = "https://git.robur.coop/robur/utcp/releases/download/v0.0.10/utcp-0.0.10.tbz";
-        hash = "sha256-6RnSyfXhDKRhI5WDLNw7HmsGL85sDxz7lnFpaAaofzs=";
+        url = "https://git.robur.coop/robur/utcp/releases/download/v0.0.11/utcp-0.0.11.tbz";
+        hash = "sha256-Rz5EDxd3kl/f5x9k1W4p5sNQDtPoT/euEhf8IVD5lUs=";
       };
       minimalOCamlVersion = "5.5";
       propagatedBuildInputs = lib.subtractLists [ metrics ] old.propagatedBuildInputs ++ [ tally ];
@@ -3605,16 +3928,13 @@ with oself;
   );
 
   utop = osuper.utop.overrideAttrs (
-    finalAttrs: o:
+    _:
     {
-      version = "2.18.0";
+      version = "2.18.0-1";
       src = fetchurl {
-        url = "https://github.com/ocaml-community/utop/releases/download/${finalAttrs.version}/utop-${finalAttrs.version}.tar.gz";
-        hash = "sha256-KVomXgRzzfs8AjqyRJZ4yTDg2/XCnnQLmoVLDS1qM/o=";
+        url = "https://github.com/ocaml-community/utop/releases/download/2.18.0/utop-2.18.0-1.tar.gz";
+        hash = "sha256-OM8h8ziOUUmfSBzl4etu+2BjLAnLbIfT8TIGeB1O428=";
       };
-      postPatch = (o.postPatch or "") + ''
-        substituteInPlace src/lib/uTop.ml --replace-fail '%%VERSION%%' '${finalAttrs.version}'
-      '';
       dontGzipMan = true;
       doCheck = true;
       checkInputs = [ alcotest ];

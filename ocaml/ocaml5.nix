@@ -123,6 +123,34 @@ with oself;
 
   carl = callPackage ./piaf/carl.nix { };
 
+  neo4j_bolt_eio = buildDunePackage {
+    pname = "neo4j_bolt_eio";
+    inherit (neo4j_packstream) version src;
+    minimalOCamlVersion = "5.1";
+    propagatedBuildInputs = [
+      neo4j_bolt_common
+      neo4j_packstream
+      ca-certs
+      domain-name
+      eio
+      eio_main
+      ipaddr
+      mirage-crypto-rng
+      tls
+      tls-eio
+      x509
+      yojson
+    ];
+    doCheck = true;
+    checkInputs = [
+      alcotest
+      ptime
+    ];
+    meta = neo4j_packstream.meta // {
+      description = "Neo4j Bolt client for Eio";
+    };
+  };
+
   nix-ci-build = buildDunePackage {
     pname = "nix-ci-build";
     version = "n/a";
@@ -153,6 +181,27 @@ with oself;
           --set NIX_CI_BUILD_NIX_EVAL_JOBS_VERSION ${lib.escapeShellArg nix-eval-jobs.version}
       '';
   };
+
+  otterface =
+    if lib.versions.majorMinor ocaml.version == "5.5" then
+      buildDunePackage {
+        pname = "otterface";
+        version = "0.1.1";
+        src = fetchurl {
+          url = "https://github.com/tarides/otterface/archive/refs/tags/v0.1.1.tar.gz";
+          hash = "sha256-MVhIGsyCv/bweGSh2EI82Yn22L2EaYX0XJ626xGJkYM=";
+        };
+        buildInputs = [ cmdliner ];
+        doCheck = true;
+        meta = {
+          description = "Infer the external dependencies of OCaml modules and mock signatures";
+          homepage = "https://github.com/tarides/otterface";
+          license = lib.licenses.isc;
+          mainProgram = "otterface";
+        };
+      }
+    else
+      null;
 
   picos = buildDunePackage {
     pname = "picos";
