@@ -9,10 +9,10 @@
 
 buildDunePackage {
   pname = "fsevents";
-  version = "0.3.0";
+  version = "0.4.0";
   src = fetchurl {
-    url = "https://github.com/mirage/ocaml-fsevents/releases/download/0.3.0/fsevents-lwt-0.3.0.tbz";
-    hash = "sha256-C7/qk8FOmcHbsr+d4u+Mk+TxBDSQ33PAD5wKlp9HK3o=";
+    url = "https://github.com/mirage/ocaml-fsevents/releases/download/0.4.0/fsevents-0.4.0.tbz";
+    hash = "sha256-91rSSMXJ2zPvzrmnfkM/A9F9SNvHfQd83nvZ3srZ8N0=";
   };
   propagatedBuildInputs = [
     cf

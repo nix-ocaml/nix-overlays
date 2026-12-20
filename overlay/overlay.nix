@@ -101,41 +101,58 @@ in
       ++ [ self.ocaml-ng.ocamlPackages_4_14.base ];
   });
 
+  # Frama-C still needs Why3 1.8, while why3find requires 1.9.
   why3find =
-    (super.why3find.override {
-      # The Alt-Ergo 2.6.4 test dependency needs the Dolmen 0.10 API.
-      alt-ergo = super.alt-ergo.override {
-        ocamlPackages = self.ocamlPackages.overrideScope (
-          final: _: {
-            dolmen = final.callPackage "${super.path}/pkgs/development/ocaml-modules/dolmen" { };
-          }
-        );
+    let
+      why3 = super.why3.override {
+        version = "1.9.0";
+        inherit (self.ocamlPackages) dune;
       };
-    }).overrideAttrs
-      (old: {
-        version = "1.3.1";
+    in
+    (super.why3find.override { inherit why3; }).overrideAttrs (_: {
+      version = "1.4.0";
+      src = fetchurl {
+        url = "https://git.frama-c.com/pub/why3find/-/archive/1.4.0/why3find-1.4.0.tar.gz";
+        hash = "sha256-zSo4ps/lcFXacU8hW2cyIm4rFGYUkz+D9Nut2l+bEXw=";
+      };
+      minimalOCamlVersion = "5.2";
+      # Dune 3.25 follows (package ...) into Why3's split outputs.
+      # Only the local installation and test binaries are needed here.
+      postPatch = ''
+        substituteInPlace tests/dune --replace-fail '(package why3find)' '../why3find.install'
+      '';
+      # The tests now ship their own fake prover.
+      nativeCheckInputs = [
+        why3
+        self.ocamlPackages.ocp-indent
+        self.headache
+      ];
+    });
+
+  frama-c = lib.makeOverridable (
+    {
+      ocamlPackages ? self.ocamlPackages,
+      ...
+    }@args:
+    let
+      frama-c = super.frama-c.override ({ inherit (ocamlPackages) dune; } // args);
+    in
+    if lib.versionOlder ocamlPackages.ocaml.version "5.2" then
+      frama-c
+    else
+      frama-c.overrideAttrs (old: {
+        version = "34.0";
+        slang = "Selenium";
         src = fetchurl {
-          url = "https://git.frama-c.com/pub/why3find/-/archive/1.3.1/why3find-1.3.1.tar.gz";
-          hash = "sha256-K8zikdoUPM8xPi8WilJHvatSu4rj3HGfxSrJQLLZIvI=";
+          url = "https://www.frama-c.com/download/frama-c-34.0-Selenium.tar.gz";
+          hash = "sha256-FzrxDn9C86YUtgbIocI5zEe3ac4VBBsl9gaiuHacBhc=";
         };
-        minimalOCamlVersion = "5.2";
-        postPatch =
-          (old.postPatch or "")
-          + lib.optionalString stdenv.hostPlatform.isDarwin ''
-            # Darwin rejects the test's memory limit. Use a signaled process
-            # to exercise the same calibration failure reporting.
-            substituteInPlace tests/calibration-error.t/run.t \
-              --replace-fail '$(which alt-ergo)' \
-                '${self.writeShellScript "why3find-failing-prover" "kill -KILL $$"}'
-          '';
-        nativeCheckInputs = old.nativeCheckInputs ++ [ self.which ];
-        propagatedBuildInputs =
-          old.propagatedBuildInputs
-          ++ (with self.ocamlPackages; [
-            cpu
-            xdg
-          ]);
-      });
+        buildInputs = old.buildInputs ++ [ ocamlPackages.fpath ];
+        preConfigure = ''
+          substituteInPlace Makefile --replace-fail "include ivette/Makefile.installation" ""
+        '';
+      })
+  ) { };
 
   docfd = super.docfd.overrideAttrs (old: {
     version = "13.2.0";

@@ -1,5 +1,6 @@
 {
   lib,
+  cacert,
   fetchFromGitHub,
   fetchurl,
   oself,
@@ -11,7 +12,63 @@
 with oself;
 
 {
+  antithesis = buildDunePackage {
+    pname = "antithesis";
+    version = "0.1.0";
+    minimalOCamlVersion = "5.1";
+    src = fetchurl {
+      url = "https://github.com/antithesishq/antithesis-sdk-ocaml/releases/download/v0.1.0/antithesis-0.1.0.tar.gz";
+      hash = "sha256-hlOZOKPQFd+iDDADIs8z28R1kXpuDSWo6WjuPZCdHxc=";
+    };
+    propagatedBuildInputs = [
+      ppx_yojson_conv_lib
+      sexplib0
+      yojson
+    ];
+    doCheck = true;
+    checkInputs = [ ppx_expect ];
+    meta = {
+      description = "OCaml SDK for the Antithesis testing platform";
+      homepage = "https://github.com/antithesishq/antithesis-sdk-ocaml";
+      license = lib.licenses.mit;
+    };
+  };
+
   archi-eio = callPackage ./archi/eio.nix { };
+
+  chatoyant = buildDunePackage {
+    pname = "chatoyant";
+    version = "0.19.5";
+    minimalOCamlVersion = "5.3";
+    src = fetchurl {
+      url = "https://github.com/Anonyfox/chatoyant/releases/download/v0.19.5/chatoyant-v0.19.5.tbz";
+      hash = "sha256-VJiSqXY81qTvXxgJUZZUAGhGqD9UWY2ipxszFveUCgc=";
+    };
+    nativeBuildInputs = [ melange ];
+    buildInputs = [ ppxlib ];
+    propagatedBuildInputs = [
+      base64
+      ca-certs
+      cohttp-eio
+      digestif
+      domain-name
+      eio
+      http
+      melange
+      mirage-crypto-rng
+      tls
+      tls-eio
+      uri
+      x509
+    ];
+    doCheck = true;
+    checkInputs = [ eio_main ];
+    meta = {
+      description = "OCaml and Melange SDK for language model providers";
+      homepage = "https://github.com/Anonyfox/chatoyant";
+      license = lib.licenses.mit;
+    };
+  };
 
   cohttp-eio = osuper.cohttp-eio.overrideAttrs (_: {
     postPatch = ''
@@ -76,6 +133,22 @@ with oself;
     ];
   };
 
+  itf-ocaml = buildDunePackage {
+    pname = "itf-ocaml";
+    version = "0.2.1";
+    minimalOCamlVersion = "5.3";
+    src = fetchurl {
+      url = "https://github.com/Mimosa-Grove/itf-ocaml/archive/refs/tags/0.2.1.tar.gz";
+      hash = "sha256-ZvB7KJNhj/nenp3f7tu2zH/Dwg92ceaVUF2kqWMpuQY=";
+    };
+    doCheck = true;
+    meta = {
+      description = "OCaml library for reading and writing ITF traces";
+      homepage = "https://github.com/Mimosa-Grove/itf-ocaml";
+      license = lib.licenses.agpl3Plus;
+    };
+  };
+
   kafka-eio = buildDunePackage {
     pname = "kafka-eio";
     inherit (kafka) hardeningDisable version src;
@@ -123,6 +196,35 @@ with oself;
 
   carl = callPackage ./piaf/carl.nix { };
 
+  neo4j_bolt_eio = buildDunePackage {
+    pname = "neo4j_bolt_eio";
+    inherit (neo4j_packstream) version src;
+    minimalOCamlVersion = "5.1";
+    propagatedBuildInputs = [
+      neo4j_bolt_common
+      neo4j_packstream
+      ca-certs
+      domain-name
+      eio
+      eio_main
+      ipaddr
+      mirage-crypto-rng
+      tls
+      tls-eio
+      x509
+      yojson
+    ];
+    doCheck = true;
+    checkInputs = [
+      alcotest
+      cacert
+      ptime
+    ];
+    meta = neo4j_packstream.meta // {
+      description = "Neo4j Bolt client for Eio";
+    };
+  };
+
   nix-ci-build = buildDunePackage {
     pname = "nix-ci-build";
     version = "n/a";
@@ -153,6 +255,27 @@ with oself;
           --set NIX_CI_BUILD_NIX_EVAL_JOBS_VERSION ${lib.escapeShellArg nix-eval-jobs.version}
       '';
   };
+
+  otterface =
+    if lib.versions.majorMinor ocaml.version == "5.5" then
+      buildDunePackage {
+        pname = "otterface";
+        version = "0.1.1";
+        src = fetchurl {
+          url = "https://github.com/tarides/otterface/archive/refs/tags/v0.1.1.tar.gz";
+          hash = "sha256-MVhIGsyCv/bweGSh2EI82Yn22L2EaYX0XJ626xGJkYM=";
+        };
+        buildInputs = [ cmdliner ];
+        doCheck = true;
+        meta = {
+          description = "Infer the external dependencies of OCaml modules and mock signatures";
+          homepage = "https://github.com/tarides/otterface";
+          license = lib.licenses.isc;
+          mainProgram = "otterface";
+        };
+      }
+    else
+      null;
 
   picos = buildDunePackage {
     pname = "picos";
@@ -224,7 +347,55 @@ with oself;
     ];
   };
 
+  ppx_antithesis =
+    if lib.versionAtLeast ppxlib.version "0.36" then
+      buildDunePackage {
+        pname = "ppx_antithesis";
+        inherit (antithesis) version src;
+        minimalOCamlVersion = "5.1";
+        # Before OCaml 5.4, use ppxlib's labeled tuple encoding in expansion
+        # tests and omit the labeled field from the compiled format test.
+        patches = lib.optional (lib.versionOlder ocaml.version "5.4") ./ppx_antithesis-ocaml-5.3.patch;
+        propagatedBuildInputs = [
+          antithesis
+          ppxlib
+        ];
+        doCheck = true;
+        checkInputs = [
+          ppx_expect
+          ppx_sexp_conv
+          ppx_yojson_conv
+        ];
+        meta = antithesis.meta // {
+          description = "PPX syntax for Antithesis assertions, guidance and events";
+        };
+      }
+    else
+      null;
+
   ppx_rapper_eio = callPackage ./ppx_rapper/eio.nix { };
+
+  quint-checktrace = buildDunePackage {
+    pname = "quint-checktrace";
+    version = "0.2.7";
+    minimalOCamlVersion = "5.3";
+    src = fetchurl {
+      url = "https://github.com/Mimosa-Grove/quint-checktrace/archive/refs/tags/v0.2.7.tar.gz";
+      hash = "sha256-+KrREKrbE1EG7GEbrHQdUqWQ3yteWVRvgn5h7XEvsis=";
+    };
+    buildInputs = [ itf-ocaml ];
+    doCheck = true;
+    checkInputs = [
+      alcotest
+      qcheck-core
+    ];
+    meta = {
+      description = "Check execution traces against a Quint specification";
+      homepage = "https://github.com/Mimosa-Grove/quint-checktrace";
+      license = lib.licenses.agpl3Plus;
+      mainProgram = "quint-checktrace";
+    };
+  };
 
   runtime_events_tools = buildDunePackage {
     pname = "runtime_events_tools";
