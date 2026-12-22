@@ -37,20 +37,104 @@ test("commit lookup uses the supplied authenticated client and recovers from rat
   }
 });
 
-test("commit comparison authenticates every page and keeps relevant commits", async () => {
+function change(sha, message = "other change", date = "2026-12-21T09:00:00Z") {
+  return {sha, commit: {message, committer: {date}}};
+}
+
+test("OCaml paths select their commits once, in comparison order, without the unrelated head", async () => {
   const pages = [];
-  const github = {rest: {repos: {compareCommitsWithBasehead: async (options) => {
-    pages.push(options.page);
-    assert.equal(options.basehead, "before...after");
-    if (options.page === 1) return {data: {
-      commits: Array.from({length: 100}, (_, i) => ({sha: `sha-${i}`, commit: {message: "other change"}})),
-      files: [{filename: "pkgs/ocaml/foo.nix", blob_url: "https://github.com/NixOS/nixpkgs/blob/sha-0/pkgs/ocaml/foo.nix"}],
-    }};
-    return {data: {commits: [{sha: "last", commit: {message: "Update OCaml"}}]}};
-  }}}};
+  const history = [];
+  const github = {rest: {repos: {
+    compareCommitsWithBasehead: async (options) => {
+      pages.push(options.page);
+      assert.equal(options.basehead, "before...after");
+      if (options.page === 1) return {data: {
+        commits: Array.from({length: 100}, (_, i) => change(`sha-${i}`)),
+        files: ["foo", "bar"].map((name) => ({
+          filename: `pkgs/development/ocaml-modules/${name}/default.nix`,
+          blob_url: `https://github.com/NixOS/nixpkgs/blob/after/pkgs/development/ocaml-modules/${name}/default.nix`,
+        })),
+      }};
+      return {data: {commits: [
+        change("both", "OCaml update", "2026-12-15T20:21:46Z"),
+        change("message", "Update ocamlPackages"),
+        change("after", "obfs4: update"),
+      ]}};
+    },
+    listCommits: async (options) => {
+      history.push(options.page);
+      assert.equal(options.sha, "after");
+      assert.equal(options.path, "pkgs/development/ocaml-modules");
+      assert.ok(Date.parse(options.since) < Date.parse("2026-12-15T20:21:46Z"));
+      if (options.page === 1) return {data: [
+        {sha: "both"}, ...Array.from({length: 99}, (_, i) => ({sha: `old-${i}`})),
+      ]};
+      return {data: [{sha: "sha-2"}, {sha: "before"}]};
+    },
+  }}};
   const {commits} = await get_ocaml_commits(github, "before", "after");
   assert.deepEqual(pages, [1, 2]);
-  assert.deepEqual(commits.map((commit) => commit.sha), ["last", "sha-0"]);
+  assert.deepEqual(history, [1, 2]);
+  assert.deepEqual(commits.map((commit) => commit.sha), ["sha-2", "both", "message"]);
+});
+
+test("removed and renamed OCaml paths work without blob URLs", async () => {
+  const paths = [];
+  const github = {rest: {repos: {
+    compareCommitsWithBasehead: async () => ({data: {
+      commits: [change("move"), change("remove")],
+      files: [
+        {filename: "pkgs/new.nix", previous_filename: "pkgs/OCaml.nix", status: "renamed"},
+        {filename: "pkgs/compilers/ocaml/old.nix", status: "removed"},
+      ],
+    }}),
+    listCommits: async ({path}) => {
+      paths.push(path);
+      return {data: [{sha: path === "pkgs/OCaml.nix" ? "move" : "remove"}]};
+    },
+  }}};
+  const {commits} = await get_ocaml_commits(github, "before", "after");
+  assert.deepEqual(paths, ["pkgs/OCaml.nix", "pkgs/compilers/ocaml"]);
+  assert.deepEqual(commits.map((commit) => commit.sha), ["move", "remove"]);
+});
+
+test("unrelated changes need no path history requests", async () => {
+  const github = {rest: {repos: {compareCommitsWithBasehead: async () => ({data: {
+    commits: [change("after")], files: [{filename: "pkgs/other.nix"}],
+  }})}}};
+  assert.deepEqual(await get_ocaml_commits(github, "before", "after"), {commits: []});
+});
+
+test("a capped file list still checks the main OCaml package paths", async () => {
+  const github = {rest: {repos: {
+    compareCommitsWithBasehead: async () => ({data: {
+      commits: [change("mezzo", "mezzo: remove broken"), change("after")],
+      files: Array.from({length: 300}, (_, i) => ({filename: `pkgs/by-name/${i}.nix`})),
+    }}),
+    listCommits: async ({path}) => ({
+      data: path === "pkgs/top-level/ocaml-packages.nix" ? [{sha: "mezzo"}] : [],
+    }),
+  }}};
+  const {commits} = await get_ocaml_commits(github, "before", "after");
+  assert.deepEqual(commits.map(c => c.sha), ["mezzo"]);
+});
+
+test("path history retries transient errors and propagates permanent failures", async (t) => {
+  t.mock.method(timers, "setTimeout", async () => {});
+  t.mock.method(console, "warn", () => {});
+  const error = Object.assign(new Error("Forbidden"), {status: 403});
+  let attempts = 0;
+  const github = {rest: {repos: {
+    compareCommitsWithBasehead: async () => ({data: {
+      commits: [change("after")], files: [{filename: "pkgs/ocaml.nix"}],
+    }}),
+    listCommits: async () => {
+      if (++attempts === 1) throw Object.assign(new Error("Bad Gateway"), {status: 502});
+      throw error;
+    },
+  }}};
+  await assert.rejects(get_ocaml_commits(github, "before", "after"), (actual) => actual === error);
+  assert.equal(attempts, 2);
 });
 
 test("comparison errors are propagated instead of producing an incomplete PR", async () => {
