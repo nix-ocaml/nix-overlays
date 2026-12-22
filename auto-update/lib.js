@@ -77,23 +77,53 @@ function get_commits(
   });
 }
 
-function get_ocaml_commits(github, sha1, sha2) {
-  return get_commits(github, sha1, sha2).then(
-    ({ commits = {}, files = [] }) => {
-      const file_commits = files
-        .filter((x) => x.filename.toLowerCase().includes("ocaml"))
-        .map((x) => {
-          const commit_sha = x.blob_url.split("/")[6];
-          return commits[commit_sha];
-        })
-        .filter(x => x != null);
-      return {
-        commits: Object.values(commits).filter((c) =>
-            c.commit.message.toLowerCase().includes("ocaml")
-          ).concat(file_commits),
-      };
+function ocaml_paths(files) {
+  const paths = new Set();
+  for (const {filename, previous_filename} of files) {
+    for (const name of [filename, previous_filename]) {
+      // Share a history query for everything under the first OCaml directory.
+      const path = name?.match(/^.*?ocaml[^/]*/i)?.[0];
+      if (path) paths.add(path);
     }
-  );
+  }
+  // GitHub caps the comparison at 300 files. Check the main package paths
+  // even when they fall beyond that limit.
+  if (files.length === 300) {
+    paths.add("pkgs/development/ocaml-modules");
+    paths.add("pkgs/development/compilers/ocaml");
+    paths.add("pkgs/top-level/ocaml-packages.nix");
+  }
+  return paths;
+}
+
+async function get_ocaml_commits(github, sha1, sha2) {
+  const comparison = await get_commits(github, sha1, sha2);
+  const commits = Object.values(comparison.commits);
+  if (!commits.length) return {commits: []};
+
+  // Commits merged from other branches can predate the old pin. Start one
+  // second earlier so the oldest commit is included in the history.
+  const oldest = Math.min(...commits.map(c => Date.parse(c.commit.committer.date)));
+  const since = new Date(oldest - 1000).toISOString();
+
+  // GitHub builds blob_url from the comparison head or base. Use path
+  // history at the new pin to identify the commits that changed each path.
+  const touched = new Set();
+  for (const path of ocaml_paths(comparison.files)) {
+    for (let page = 1; ; page++) {
+      const {data} = await with_retry(() => github.rest.repos.listCommits({
+        owner: "NixOS", repo: "nixpkgs", sha: sha2, path, since,
+        per_page: 100, page,
+        request: { retries: 0, timeout: 30000 },
+      }));
+      for (const {sha} of data) touched.add(sha);
+      if (data.length < 100) break;
+    }
+  }
+  return {
+    commits: commits.filter(({sha, commit}) =>
+      touched.has(sha) || /ocaml/i.test(commit.message)),
+  };
 }
 
 function escapeForGHActions(s) {
