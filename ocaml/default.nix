@@ -233,14 +233,6 @@ with oself;
     }
   );
 
-  asn1-combinators = osuper.asn1-combinators.overrideAttrs (_: {
-    version = "0.4.1";
-    src = fetchurl {
-      url = "https://github.com/mirleft/ocaml-asn1-combinators/releases/download/v0.4.1/asn1-combinators-0.4.1.tbz";
-      hash = "sha256-FaeZd8BsmCgpZWlVcILKkl1UP6CHG2t44UnWEQidCHE=";
-    };
-  });
-
   atdgen = disableTests osuper.atdgen;
   atdts = buildDunePackage {
     pname = "atdts";
@@ -2650,22 +2642,6 @@ with oself;
       re
       uutf
     ];
-  });
-
-  x509 = osuper.x509.overrideAttrs (_: {
-    version = "1.2.1";
-    src = fetchurl {
-      url = "https://github.com/mirleft/ocaml-x509/releases/download/v1.2.1/x509-1.2.1.tbz";
-      hash = "sha256-ZFWS+asETNpbVi0QO5sPiGvHtTaz2ks40/QdjhNUPME=";
-    };
-  });
-
-  tls-async = osuper.tls-async.overrideAttrs (old: {
-    # ASN.1 0.4 adds an Eof error, exposed by X.509's OCSP decoders.
-    postPatch = (old.postPatch or "") + ''
-      substituteInPlace async/x509_async.ml \
-        --replace-fail '(fun (`Parse msg) -> msg)' '(Fmt.to_to_string Asn.pp_error)'
-    '';
   });
 
   typedppxlib = callPackage ./typedppxlib { };
