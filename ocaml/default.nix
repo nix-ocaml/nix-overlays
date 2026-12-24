@@ -24,6 +24,8 @@
   llvmPackages,
   lz4-oc,
   net-snmp,
+  nettle,
+  nettle_3 ? nettle,
   nix-eval-jobs,
   pcre-oc,
   sqlite-oc,
@@ -2570,6 +2572,11 @@ with oself;
     meta = {
       platforms = lib.platforms.all;
     };
+  });
+
+  # Ocamlnet 4.1.9 uses the Nettle 3 API in its GnuTLS bindings.
+  ocamlnet = osuper.ocamlnet.override (old: {
+    gnutls = old.gnutls.override { nettle = nettle_3; };
   });
 
   oxenstored =
