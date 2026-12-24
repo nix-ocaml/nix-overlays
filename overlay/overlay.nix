@@ -225,30 +225,37 @@ in
         '';
   });
 
-  # Stripped down postgres without the `bin` part, to allow static linking
-  # with musl.
+  # Keep libpq and its static link dependencies available on musl.
   libpq =
-    (
-      (super.callPackage "${super.path}/pkgs/servers/sql/postgresql/generic.nix" (
-        import "${super.path}/pkgs/servers/sql/postgresql/18.nix" // { inherit self; }
-      )).override
-        {
-          # a new change does some shenanigans to get llvmStdenv + lld which breaks
-          # our cross-compilation
-          overrideCC = _: _: stdenv;
-          systemdSupport = false;
-          gssSupport = false;
-          openssl = self.openssl-oc;
-          jitSupport = false;
-          pamSupport = false;
-          perlSupport = false;
-          pythonSupport = false;
-          tclSupport = false;
-          lz4 = self.lz4-oc;
-          zstd = self.zstd-oc;
-          zlib = self.zlib-oc;
-        }
-    ).overrideAttrs
+    (super.callPackage "${super.path}/pkgs/servers/sql/postgresql/generic.nix" (
+      import "${super.path}/pkgs/servers/sql/postgresql/18.nix"
+      // {
+        inherit self;
+        # Nixpkgs switches to LLVM and lld, which breaks cross-compilation.
+        overrideCC = _: _: stdenv;
+        openssl = self.openssl-oc;
+        lz4 = self.lz4-oc;
+        zstd = self.zstd-oc;
+        zlib = self.zlib-oc;
+
+        # We replace configureFlags below. To enable a feature, restore
+        # its build inputs and add the corresponding PostgreSQL flag.
+        systemdSupport = false; # --with-systemd for service notifications
+        gssSupport = false; # --with-gssapi for Kerberos authentication
+        jitSupport = false; # --with-llvm for query JIT compilation
+        pamSupport = false; # --with-pam for PAM authentication
+        perlSupport = false; # --with-perl for PL/Perl
+        pythonSupport = false; # --with-python for PL/Python
+        tclSupport = false; # --with-tcl for PL/Tcl
+      }
+      // lib.optionalAttrs stdenv.hostPlatform.isMusl {
+        # curl pulls in krb5 for its own GSSAPI even when PostgreSQL's is
+        # off. It also brings in nghttp2 (HTTP/2) and ngtcp2/nghttp3 (HTTP/3).
+        curlSupport = false; # --with-libcurl for libpq's OAuth 2.0 client flows
+        numaSupport = false; # --with-libnuma for server NUMA support
+        uringSupport = false; # --with-liburing for server I/O via io_uring
+      }
+    )).overrideAttrs
       (
         finalAttrs: o:
         let
@@ -274,7 +281,7 @@ in
             '';
 
           configureFlags = [
-            "--without-ldap"
+            "--without-ldap" # ldapSupport and --with-ldap for LDAP auth and connection lookup
             "--without-readline"
             "--with-openssl"
             "--with-libxml"
@@ -290,6 +297,11 @@ in
           # This could be removed once the upstream issue is resolved:
           # https://postgr.es/m/flat/427c7c25-e8e1-4fc5-a1fb-01ceff185e5b%40technowledgy.de
           ++ lib.optionals stdenv.hostPlatform.isDarwin [ "LDFLAGS_EX_BE=-Wl,-export_dynamic" ];
+
+          # Nixpkgs includes readline unconditionally. For psql history and
+          # line editing, restore it and remove --without-readline above.
+          buildInputs =
+            if stdenv.hostPlatform.isMusl then lib.remove self.readline o.buildInputs else o.buildInputs;
 
           propagatedBuildInputs = with self; [
             lz4-oc
