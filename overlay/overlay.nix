@@ -225,14 +225,14 @@ in
         '';
   });
 
-  # Use Nixpkgs' client-only build with our PostgreSQL 18 sources.
+  # Use Nixpkgs' client-only build.
   # Readline provides psql history and editing. The server uses ICU for
   # collations, libxml2 for SQL/XML, libuuid for uuid-ossp, libnuma for
   # NUMA support and liburing for asynchronous I/O.
   libpq =
     (super.libpq.override {
       openssl = self.openssl-oc;
-      # PostgreSQL 18 requires zoneinfo or zic when cross-compiling,
+      # PostgreSQL requires zoneinfo or zic when cross-compiling,
       # even for libpq. Reuse the build platform's zoneinfo.
       tzdata = super.buildPackages.tzdata;
 
@@ -242,13 +242,18 @@ in
       gssSupport = false; # --with-gssapi for Kerberos authentication
     }).overrideAttrs
       (old: {
-        inherit (super.postgresql_18) version src;
-
         # pg_dump and pg_restore use zlib, LZ4 and Zstd for archive compression.
         # Static libpq consumers need the pkg-config files for libssl and libcrypto.
         buildInputs = lib.remove self.zlib old.buildInputs;
         propagatedBuildInputs = [ self.openssl-oc.dev ];
-        configureFlags = old.configureFlags ++ [ "--without-zlib" ];
+        configureFlags =
+          old.configureFlags
+          ++ [ "--without-zlib" ]
+          # PostgreSQL 19's libpq_check.pl needs an absolute path to nm.
+          # Configure only searches for the unprefixed binary.
+          ++ lib.optional (
+            stdenv.buildPlatform != stdenv.hostPlatform
+          ) "NM=${stdenv.cc.bintools}/bin/${stdenv.cc.targetPrefix}nm";
       });
 
   gnome2 = super.gnome2 // {
