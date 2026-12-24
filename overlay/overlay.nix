@@ -186,8 +186,8 @@ in
       # Liquidsoap 2.4 still requires mm < 0.8.7 and re < 1.14.
       ocamlPackages = self.ocaml-ng.ocamlPackages_4_14.overrideScope (
         final: _: {
-          mm = final.callPackage "${super.path}/pkgs/development/ocaml-modules/mm" { };
-          re = final.callPackage "${super.path}/pkgs/development/ocaml-modules/re" { };
+          mm = final.callPackage (super.path + "/pkgs/development/ocaml-modules/mm") { };
+          re = final.callPackage (super.path + "/pkgs/development/ocaml-modules/re") { };
         }
       );
     in
