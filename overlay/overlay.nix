@@ -225,165 +225,177 @@ in
         '';
   });
 
-  # Keep libpq and its static link dependencies available on musl.
   libpq =
-    (super.callPackage "${super.path}/pkgs/servers/sql/postgresql/generic.nix" (
-      import "${super.path}/pkgs/servers/sql/postgresql/18.nix"
-      // {
-        inherit self;
-        # Nixpkgs switches to LLVM and lld, which breaks cross-compilation.
-        overrideCC = _: _: stdenv;
+    if stdenv.hostPlatform.isMusl then
+      # Use the client-only recipe. The full PostgreSQL build below adds
+      # ICU for collations, libxml2 for SQL/XML and libuuid for uuid-ossp.
+      # NUMA (--with-libnuma) and async I/O (--with-liburing) are server
+      # features. Readline provides history and line editing in psql.
+      (super.libpq.override {
         openssl = self.openssl-oc;
-        lz4 = self.lz4-oc;
-        zstd = self.zstd-oc;
-        zlib = self.zlib-oc;
-
-        # We replace configureFlags below. To enable a feature, restore
-        # its build inputs and add the corresponding PostgreSQL flag.
-        systemdSupport = false; # --with-systemd for service notifications
+        # PostgreSQL 18 requires zoneinfo or zic when cross-compiling,
+        # even for libpq. Reuse the build platform's zoneinfo.
+        tzdata = super.buildPackages.tzdata;
+        # curlSupport enables --with-libcurl for OAuth 2.0 client flows.
+        # curl brings in krb5 (GSSAPI), nghttp2 (HTTP/2) and ngtcp2/nghttp3 (HTTP/3).
+        curlSupport = false;
         gssSupport = false; # --with-gssapi for Kerberos authentication
-        jitSupport = false; # --with-llvm for query JIT compilation
-        pamSupport = false; # --with-pam for PAM authentication
-        perlSupport = false; # --with-perl for PL/Perl
-        pythonSupport = false; # --with-python for PL/Python
-        tclSupport = false; # --with-tcl for PL/Tcl
-      }
-      // lib.optionalAttrs stdenv.hostPlatform.isMusl {
-        # curl pulls in krb5 for its own GSSAPI even when PostgreSQL's is
-        # off. It also brings in nghttp2 (HTTP/2) and ngtcp2/nghttp3 (HTTP/3).
-        curlSupport = false; # --with-libcurl for libpq's OAuth 2.0 client flows
-        numaSupport = false; # --with-libnuma for server NUMA support
-        uringSupport = false; # --with-liburing for server I/O via io_uring
-      }
-    )).overrideAttrs
-      (
-        finalAttrs: o:
-        let
-          pg_config = super.writeShellScriptBin "pg_config" (
-            builtins.readFile "${super.path}/pkgs/servers/sql/postgresql/pg_config.sh"
-          );
-        in
-        {
-          env = {
-            CFLAGS =
-              "-fdata-sections -ffunction-sections"
-              + (if stdenv.cc.isClang then " -flto" else " -fmerge-constants -Wl,--gc-sections");
-            NIX_CFLAGS_COMPILE = "-UUSE_PRIVATE_ENCODING_FUNCS";
-          };
-          doCheck = false;
-          doInstallCheck = false;
+      }).overrideAttrs
+        (old: {
+          # Use the same PostgreSQL release as the native overlay.
+          inherit (super.postgresql_18) version src;
+          # Archive compression (zlib, LZ4 and Zstd) belongs to pg_dump
+          # and pg_restore. Static libpq links against libssl and libcrypto.
+          buildInputs = lib.remove self.zlib old.buildInputs;
+          propagatedBuildInputs = [ self.openssl-oc.dev ];
+          configureFlags = old.configureFlags ++ [ "--without-zlib" ];
+        })
+    else
+      (super.callPackage "${super.path}/pkgs/servers/sql/postgresql/generic.nix" (
+        import "${super.path}/pkgs/servers/sql/postgresql/18.nix"
+        // {
+          inherit self;
+          # Nixpkgs switches to LLVM and lld, which breaks cross-compilation.
+          overrideCC = _: _: stdenv;
+          openssl = self.openssl-oc;
+          lz4 = self.lz4-oc;
+          zstd = self.zstd-oc;
+          zlib = self.zlib-oc;
 
-          postPatch =
-            o.postPatch
-            + lib.optionalString (o.dontDisableStatic or false) ''
-              substituteInPlace src/interfaces/libpq/Makefile \
-              --replace-fail "echo 'libpq must not be calling any function which invokes exit'; exit 1;" "echo;"
-            '';
-
-          configureFlags = [
-            "--without-ldap" # ldapSupport and --with-ldap for LDAP auth and connection lookup
-            "--without-readline"
-            "--with-openssl"
-            "--with-libxml"
-            "--sysconfdir=/etc"
-            "--with-system-tzdata=${self.tzdata}/share/zoneinfo"
-            "--enable-debug"
-            "--with-icu"
-            "--with-lz4"
-            "--with-zstd"
-            "--with-uuid=e2fs"
-          ]
-          ++ lib.optionals stdenv.hostPlatform.isRiscV [ "--disable-spinlocks" ]
-          # This could be removed once the upstream issue is resolved:
-          # https://postgr.es/m/flat/427c7c25-e8e1-4fc5-a1fb-01ceff185e5b%40technowledgy.de
-          ++ lib.optionals stdenv.hostPlatform.isDarwin [ "LDFLAGS_EX_BE=-Wl,-export_dynamic" ];
-
-          # Nixpkgs includes readline unconditionally. For psql history and
-          # line editing, restore it and remove --without-readline above.
-          buildInputs =
-            if stdenv.hostPlatform.isMusl then lib.remove self.readline o.buildInputs else o.buildInputs;
-
-          propagatedBuildInputs = with self; [
-            lz4-oc
-            zstd-oc
-            zlib-oc
-            libuuid
-            libxml2
-            icu
-            openssl-oc.dev
-          ];
-          # Use a single output derivation. The upstream PostgreSQL derivation
-          # produces multiple outputs (including "out" and "lib"), and then puts some
-          # lib/ artifacts in `$lib/lib` and some in `$out/lib`. This causes the
-          # pkg-config `--libs` flags to be invalid (since it only knows about one
-          # such lib path, not both)
-          outputs = [
-            "out"
-            "dev"
-            "doc"
-            "man"
-          ];
-
-          # Nix cannot resolve sibling-output checks when those outputs are already valid.
-          # Remove this workaround once https://github.com/NixOS/nix/issues/16485 is fixed.
-          outputChecks = lib.mapAttrs (
-            _: checks:
-            checks
-            // {
-              disallowedReferences = lib.filter (ref: !(lib.elem ref finalAttrs.outputs)) (
-                checks.disallowedReferences or [ ]
-              );
-            }
-          ) o.outputChecks;
-
-          postInstall = ''
-            moveToOutput "bin/ecpg" "$dev"
-            moveToOutput "lib/pgxs" "$dev"
-            # Pretend pg_config is located in $out/bin to return correct paths, but
-            # actually have it in -dev to avoid pulling in all other outputs. See the
-            # pg_config.sh script's comments for details.
-            moveToOutput "bin/pg_config" "$dev"
-            install -c -m 755 "${pg_config}"/bin/pg_config "$out/bin/pg_config"
-            wrapProgram "$dev/bin/pg_config" --argv0 "$out/bin/pg_config"
-
-            rm "$out/bin/pg_config"
-            make -C src/common pg_config.env
-            substituteInPlace src/common/pg_config.env \
-              --replace-fail "$out" "@out@" \
-              --replace-fail "$man" "@man@"
-            install -D src/common/pg_config.env "$dev/nix-support/pg_config.env"
-
-            # postgres exposes external symbols get_pkginclude_path and similar. Those
-            # can't be stripped away by --gc-sections/LTO, because they could theoretically
-            # be used by dynamically loaded modules / extensions. To avoid circular dependencies,
-            # references to -dev, -doc and -man are removed here. References to -lib must be kept,
-            # because there is a realistic use-case for extensions to locate the /lib directory to
-            # load other shared modules.
-            remove-references-to -t "$dev" -t "$doc" -t "$man" "$out/bin/postgres"
-
-            if [ -z "''${dontDisableStatic:-}" ]; then
-              # Remove static libraries in case dynamic are available.
-              for i in $out/lib/*.a; do
-                name="$(basename "$i")"
-                ext="${stdenv.hostPlatform.extensions.sharedLibrary}"
-                if [ -e "$out/lib/''${name%.a}$ext" ] || [ -e "''${i%.a}$ext" ]; then
-                  rm "$i"
-                fi
-              done
-            fi
-            # The remaining static libraries are libpgcommon.a, libpgport.a and related.
-            # Those are only used when building e.g. extensions, so go to $dev.
-            moveToOutput "lib/*.a" "$dev"
-          ''
-          + lib.optionalString stdenv.hostPlatform.isDarwin ''
-            # The darwin specific Makefile for PGXS contains a reference to the postgres
-            # binary. Some extensions (here: postgis), which are able to set bindir correctly
-            # to their own output for installation, will then fail to find "postgres" during linking.
-            substituteInPlace "$dev/lib/pgxs/src/Makefile.port" \
-              --replace-fail '-bundle_loader $(bindir)/postgres' "-bundle_loader $out/bin/postgres"
-          '';
+          # We replace configureFlags below. To enable a feature, restore
+          # its build inputs and add the corresponding PostgreSQL flag.
+          systemdSupport = false; # --with-systemd for service notifications
+          gssSupport = false; # --with-gssapi for Kerberos authentication
+          jitSupport = false; # --with-llvm for query JIT compilation
+          pamSupport = false; # --with-pam for PAM authentication
+          perlSupport = false; # --with-perl for PL/Perl
+          pythonSupport = false; # --with-python for PL/Python
+          tclSupport = false; # --with-tcl for PL/Tcl
         }
-      );
+      )).overrideAttrs
+        (
+          finalAttrs: o:
+          let
+            pg_config = super.writeShellScriptBin "pg_config" (
+              builtins.readFile "${super.path}/pkgs/servers/sql/postgresql/pg_config.sh"
+            );
+          in
+          {
+            env = {
+              CFLAGS =
+                "-fdata-sections -ffunction-sections"
+                + (if stdenv.cc.isClang then " -flto" else " -fmerge-constants -Wl,--gc-sections");
+              NIX_CFLAGS_COMPILE = "-UUSE_PRIVATE_ENCODING_FUNCS";
+            };
+            doCheck = false;
+            doInstallCheck = false;
+
+            postPatch =
+              o.postPatch
+              + lib.optionalString (o.dontDisableStatic or false) ''
+                substituteInPlace src/interfaces/libpq/Makefile \
+                --replace-fail "echo 'libpq must not be calling any function which invokes exit'; exit 1;" "echo;"
+              '';
+
+            configureFlags = [
+              "--without-ldap" # ldapSupport and --with-ldap for LDAP auth and connection lookup
+              "--without-readline" # remove for psql history and line editing
+              "--with-openssl"
+              "--with-libxml"
+              "--sysconfdir=/etc"
+              "--with-system-tzdata=${self.tzdata}/share/zoneinfo"
+              "--enable-debug"
+              "--with-icu"
+              "--with-lz4"
+              "--with-zstd"
+              "--with-uuid=e2fs"
+            ]
+            ++ lib.optionals stdenv.hostPlatform.isRiscV [ "--disable-spinlocks" ]
+            # This could be removed once the upstream issue is resolved:
+            # https://postgr.es/m/flat/427c7c25-e8e1-4fc5-a1fb-01ceff185e5b%40technowledgy.de
+            ++ lib.optionals stdenv.hostPlatform.isDarwin [ "LDFLAGS_EX_BE=-Wl,-export_dynamic" ];
+
+            propagatedBuildInputs = with self; [
+              lz4-oc
+              zstd-oc
+              zlib-oc
+              libuuid
+              libxml2
+              icu
+              openssl-oc.dev
+            ];
+            # Use a single output derivation. The upstream PostgreSQL derivation
+            # produces multiple outputs (including "out" and "lib"), and then puts some
+            # lib/ artifacts in `$lib/lib` and some in `$out/lib`. This causes the
+            # pkg-config `--libs` flags to be invalid (since it only knows about one
+            # such lib path, not both)
+            outputs = [
+              "out"
+              "dev"
+              "doc"
+              "man"
+            ];
+
+            # Nix cannot resolve sibling-output checks when those outputs are already valid.
+            # Remove this workaround once https://github.com/NixOS/nix/issues/16485 is fixed.
+            outputChecks = lib.mapAttrs (
+              _: checks:
+              checks
+              // {
+                disallowedReferences = lib.filter (ref: !(lib.elem ref finalAttrs.outputs)) (
+                  checks.disallowedReferences or [ ]
+                );
+              }
+            ) o.outputChecks;
+
+            postInstall = ''
+              moveToOutput "bin/ecpg" "$dev"
+              moveToOutput "lib/pgxs" "$dev"
+              # Pretend pg_config is located in $out/bin to return correct paths, but
+              # actually have it in -dev to avoid pulling in all other outputs. See the
+              # pg_config.sh script's comments for details.
+              moveToOutput "bin/pg_config" "$dev"
+              install -c -m 755 "${pg_config}"/bin/pg_config "$out/bin/pg_config"
+              wrapProgram "$dev/bin/pg_config" --argv0 "$out/bin/pg_config"
+
+              rm "$out/bin/pg_config"
+              make -C src/common pg_config.env
+              substituteInPlace src/common/pg_config.env \
+                --replace-fail "$out" "@out@" \
+                --replace-fail "$man" "@man@"
+              install -D src/common/pg_config.env "$dev/nix-support/pg_config.env"
+
+              # postgres exposes external symbols get_pkginclude_path and similar. Those
+              # can't be stripped away by --gc-sections/LTO, because they could theoretically
+              # be used by dynamically loaded modules / extensions. To avoid circular dependencies,
+              # references to -dev, -doc and -man are removed here. References to -lib must be kept,
+              # because there is a realistic use-case for extensions to locate the /lib directory to
+              # load other shared modules.
+              remove-references-to -t "$dev" -t "$doc" -t "$man" "$out/bin/postgres"
+
+              if [ -z "''${dontDisableStatic:-}" ]; then
+                # Remove static libraries in case dynamic are available.
+                for i in $out/lib/*.a; do
+                  name="$(basename "$i")"
+                  ext="${stdenv.hostPlatform.extensions.sharedLibrary}"
+                  if [ -e "$out/lib/''${name%.a}$ext" ] || [ -e "''${i%.a}$ext" ]; then
+                    rm "$i"
+                  fi
+                done
+              fi
+              # The remaining static libraries are libpgcommon.a, libpgport.a and related.
+              # Those are only used when building e.g. extensions, so go to $dev.
+              moveToOutput "lib/*.a" "$dev"
+            ''
+            + lib.optionalString stdenv.hostPlatform.isDarwin ''
+              # The darwin specific Makefile for PGXS contains a reference to the postgres
+              # binary. Some extensions (here: postgis), which are able to set bindir correctly
+              # to their own output for installation, will then fail to find "postgres" during linking.
+              substituteInPlace "$dev/lib/pgxs/src/Makefile.port" \
+                --replace-fail '-bundle_loader $(bindir)/postgres' "-bundle_loader $out/bin/postgres"
+            '';
+          }
+        );
 
   gnome2 = super.gnome2 // {
     gtksourceview = super.gtksourceview.overrideAttrs (_: {
