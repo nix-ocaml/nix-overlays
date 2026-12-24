@@ -24,6 +24,8 @@
   llvmPackages,
   lz4-oc,
   net-snmp,
+  nettle,
+  nettle_3 ? nettle,
   nix-eval-jobs,
   pcre-oc,
   sqlite-oc,
@@ -168,15 +170,6 @@ with oself;
       uutf
       mdx
     ];
-  });
-
-  alcotest = osuper.alcotest.overrideAttrs (_: {
-    version = "1.10.2";
-    src = fetchurl {
-      url = "https://github.com/mirage/alcotest/releases/download/1.10.2/alcotest-1.10.2.tbz";
-      hash = "sha256-bg2ogo+/aCbeC3gt/jLEX5/uekTx1iV8aX0M+Sz+zTY=";
-    };
-    minimalOCamlVersion = "4.14";
   });
 
   angstrom = osuper.angstrom.overrideAttrs (_: {
@@ -2579,6 +2572,11 @@ with oself;
     meta = {
       platforms = lib.platforms.all;
     };
+  });
+
+  # Ocamlnet 4.1.9 uses the Nettle 3 API in its GnuTLS bindings.
+  ocamlnet = osuper.ocamlnet.override (old: {
+    gnutls = old.gnutls.override { nettle = nettle_3; };
   });
 
   oxenstored =
