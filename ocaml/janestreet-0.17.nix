@@ -251,7 +251,7 @@ in
       ctypes-foreign
       openssl
     ];
-    env = lib.optionalAttrs stdenv.cc.isGNU {
+    env = lib.optionalAttrs (stdenv.cc.isGNU || stdenv.cc.isClang) {
       NIX_CFLAGS_COMPILE = "-Wno-error=incompatible-pointer-types";
     };
   };
