@@ -2346,7 +2346,7 @@ in
       angstrom-async
       faraday
     ];
-    patches = [ "${path}/pkgs/development/ocaml-modules/janestreet/vcaml.patch" ];
+    patches = [ (path + "/pkgs/development/ocaml-modules/janestreet/vcaml.patch") ];
   };
 
   virtual_dom = janePackage {
