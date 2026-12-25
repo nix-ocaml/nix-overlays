@@ -232,8 +232,8 @@ with oself;
     src = fetchFromGitHub {
       owner = "nix-ocaml";
       repo = "nix-ci-build";
-      rev = "8554831f393b6a32abe50e6f5027a32c5347d0e7";
-      hash = "sha256-g0gbOSsuM9L8mEulCPeuRNE0pc8ZA/MuxupFvB85Pgs=";
+      rev = "c66b7eadf582c04cc221742bedf68ef667f4537d";
+      hash = "sha256-bP5NIKsfytqRbgmFimu2cj3Q94qfbGtTs9qAVRb60fQ=";
     };
 
     nativeBuildInputs = [ makeWrapper ];
