@@ -256,13 +256,14 @@ in
           ) "NM=${stdenv.cc.bintools}/bin/${stdenv.cc.targetPrefix}nm";
       });
 
-  gnome2 = super.gnome2 // {
-    gtksourceview = super.gtksourceview.overrideAttrs (_: {
-      env = lib.optionalAttrs stdenv.cc.isGNU {
+  # Nixpkgs already applies this workaround for GCC. Clang 23 needs it too.
+  gtksourceview3 = super.gtksourceview3.overrideAttrs (old: {
+    env =
+      (old.env or { })
+      // lib.optionalAttrs stdenv.cc.isClang {
         NIX_CFLAGS_COMPILE = "-Wno-error=incompatible-pointer-types";
       };
-    });
-  };
+  });
 
   opaline = null;
   ott = super.ott.override { opaline = self.ocamlPackages.opaline; };
