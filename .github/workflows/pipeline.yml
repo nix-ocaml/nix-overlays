@@ -61,8 +61,17 @@ jobs:
           awsAccessKeyId: ${{ secrets.R2_ACCESS_KEY_ID }}
           awsSecretAccessKey: ${{ secrets.R2_SECRET_ACESS_KEY }}
       - name: Build nix packages
-        run: ./ci.sh ${{ matrix.setup.platform }} build_${{ matrix.setup.ocaml-version }}
+        run: exec ./ci.sh ${{ matrix.setup.platform }} build_${{ matrix.setup.ocaml-version }}
         continue-on-error: ${{ matrix.setup.continue-on-error }}
+      # Actions gives the interrupted step only 10s to exit. Drain the queue
+      # separately, before the cache action removes its credentials.
+      - &finish-uploads
+        name: Finish queued cache uploads
+        if: ${{ cancelled() }}
+        timeout-minutes: 3
+        continue-on-error: true
+        run: |
+          if [[ -x ./ci.sh ]]; then exec ./ci.sh --finish-uploads; fi
       - name: Upload build report
         id: report-artifact
         if: ${{ always() }}
@@ -108,7 +117,8 @@ jobs:
           awsAccessKeyId: ${{ secrets.R2_ACCESS_KEY_ID }}
           awsSecretAccessKey: ${{ secrets.R2_SECRET_ACESS_KEY }}
       - name: Build nix packages
-        run: ./ci.sh ${{ matrix.setup.target }} build_top-level-packages
+        run: exec ./ci.sh ${{ matrix.setup.target }} build_top-level-packages
+      - *finish-uploads
       - name: Upload build report
         id: report-artifact
         if: ${{ always() }}
@@ -160,8 +170,9 @@ jobs:
           awsAccessKeyId: ${{ secrets.R2_ACCESS_KEY_ID }}
           awsSecretAccessKey: ${{ secrets.R2_SECRET_ACESS_KEY }}
       - name: Build nix packages
-        run: ./ci.sh ${{ matrix.setup.target }} build_${{ matrix.setup.ocaml-version }}
+        run: exec ./ci.sh ${{ matrix.setup.target }} build_${{ matrix.setup.ocaml-version }}
         continue-on-error: ${{ matrix.setup.continue-on-error }}
+      - *finish-uploads
       - name: Upload build report
         id: report-artifact
         if: ${{ always() }}
@@ -217,8 +228,9 @@ jobs:
           awsAccessKeyId: ${{ secrets.R2_ACCESS_KEY_ID }}
           awsSecretAccessKey: ${{ secrets.R2_SECRET_ACESS_KEY }}
       - name: Build nix packages
-        run : ./ci.sh ${{ matrix.setup.platform }} ${{matrix.target}}_${{matrix.setup.ocaml-version}}
+        run: exec ./ci.sh ${{ matrix.setup.platform }} ${{matrix.target}}_${{matrix.setup.ocaml-version}}
         continue-on-error: ${{ matrix.setup.continue-on-error }}
+      - *finish-uploads
       - name: Upload build report
         id: report-artifact
         if: ${{ always() }}
@@ -264,8 +276,9 @@ jobs:
           awsAccessKeyId: ${{ secrets.R2_ACCESS_KEY_ID }}
           awsSecretAccessKey: ${{ secrets.R2_SECRET_ACESS_KEY }}
       - name: Build nix packages
-        run : ./ci.sh x86_64-linux mingw_${{matrix.setup.ocaml-version}}
+        run: exec ./ci.sh x86_64-linux mingw_${{matrix.setup.ocaml-version}}
         continue-on-error: ${{ matrix.setup.continue-on-error }}
+      - *finish-uploads
       - name: Upload build report
         id: report-artifact
         if: ${{ always() }}
