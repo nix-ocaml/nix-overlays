@@ -2016,20 +2016,11 @@ with oself;
     };
   });
 
-  lwt =
-    (osuper.lwt.override {
-      libev = libev-oc;
-      # Keep the runtime on the same release as lwt_ppx on older OCaml versions.
-      ppxlib = ppxlib_gt_0_37;
-    }).overrideAttrs
-      (o: {
-        version = "6.1.4";
-        src = fetchurl {
-          url = "https://github.com/ocsigen/lwt/archive/refs/tags/6.1.4.tar.gz";
-          hash = "sha256-pmjKuNtfo/xmONNvDlZJUOkDGD5xOko6Vd1XQDOeIZM=";
-        };
-        buildInputs = (o.buildInputs or [ ]) ++ [ ppx_devtools-optcomp ];
-      });
+  lwt = osuper.lwt.override {
+    libev = libev-oc;
+    # Keep the runtime on the same release as lwt_ppx on older OCaml versions.
+    ppxlib = ppxlib_gt_0_37;
+  };
 
   lwt_ppx = osuper.lwt_ppx.overrideAttrs (_: {
     propagatedBuildInputs = [
@@ -3285,22 +3276,6 @@ with oself;
       })
     else
       osuper.ppx_deriving_yojson;
-
-  ppx_devtools-optcomp = buildDunePackage {
-    pname = "ppx_devtools-optcomp";
-    version = "0.1";
-    src = fetchurl {
-      url = "https://github.com/ocsigen/ppx_devtools/releases/download/0.1/ppx_devtools-0.1.tbz";
-      hash = "sha256-Rq1OYqIT48CFLALNHMGC2I7ImvooSkWkMWz7P/wLy5w=";
-    };
-    minimalOCamlVersion = "4.13";
-    propagatedBuildInputs = [ ppxlib ];
-    meta = {
-      homepage = "https://github.com/ocsigen/ppx_devtools";
-      description = "Lightweight ppx for conditional compilation";
-      license = lib.licenses.WITH lib.licenses.lgpl21Plus lib.licenses.ocamlLgplLinkingException;
-    };
-  };
 
   ppx_repr = disableTests osuper.ppx_repr;
 
