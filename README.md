@@ -84,6 +84,19 @@ in
 pkgs
 ```
 
+## Running a CI job locally
+
+From the repository root, choose a jobset for your platform. For example,
+on x86_64 Linux you can build the OCaml 5.6 packages with
+
+```sh
+nix run .#ocaml-ng.ocamlPackages_5_6.nix-ci-build -- \
+  --flake '.#hydraJobs.x86_64-linux.build_5_6' --jobs 4
+```
+
+This writes the build report to `nix-ci-build-report/`. Cache uploads
+require an explicit `--copy-to` URL.
+
 ## License
 
 Copyright (c) 2023 António Nuno Monteiro.
