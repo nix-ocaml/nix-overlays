@@ -232,7 +232,7 @@ with oself;
     src = fetchFromGitHub {
       owner = "nix-ocaml";
       repo = "nix-ci-build";
-      rev = "5ebde26405ce2f5e90af797884166e0a32ed9eac";
+      rev = "aed6293b5136e0d3054be183014eb5efb81c890b";
       hash = "sha256-bgBCG+/95Svk+HBm1BbsJ841fLbMHr99S+9Pri5xUhY=";
     };
 
