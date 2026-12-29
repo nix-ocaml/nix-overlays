@@ -197,11 +197,6 @@ in
       };
     }).overrideAttrs
       (old: {
-        version = "2.4.7";
-        src = fetchurl {
-          url = "https://github.com/savonet/liquidsoap-release-assets/releases/download/v2.4.7/liquidsoap-2.4.7.tar.gz";
-          hash = "sha256-iGpf3HlrVhR6DuWAYRV30pX+axgndLG5lNgkXMwcSw4=";
-        };
         patches = (old.patches or [ ]) ++ [
           (fetchurl {
             url = "https://github.com/savonet/liquidsoap/commit/2811ecc5848e02419c7d5c56fe7eb6d89af5b955.patch";
