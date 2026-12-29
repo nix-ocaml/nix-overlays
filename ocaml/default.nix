@@ -257,7 +257,6 @@ with oself;
   bap = callPackage (path + "/pkgs/development/ocaml-modules/bap") {
     inherit (llvmPackages) llvm;
   };
-  ppx_bap = callPackage (path + "/pkgs/development/ocaml-modules/ppx_bap") { };
 
   batteries = osuper.batteries.overrideAttrs (_: {
     postPatch = ''
@@ -643,17 +642,6 @@ with oself;
     };
   });
 
-  camlpdf = osuper.camlpdf.overrideAttrs (old: {
-    version = "2.9.4";
-    src = fetchurl {
-      url = "https://github.com/johnwhitington/camlpdf/archive/refs/tags/v2.9.4.tar.gz";
-      hash = "sha256-dTfkHKg38PDu7umym3oHTNVm28qNW60WWxvD8+9XRew=";
-    };
-    meta = old.meta // {
-      changelog = "https://github.com/johnwhitington/camlpdf/blob/v2.9.4/Changes.txt";
-    };
-  });
-
   cascade = osuper.cascade.overrideAttrs (
     old:
     {
@@ -946,7 +934,6 @@ with oself;
   data-encoding = osuper.data-encoding.overrideAttrs (o: {
     buildInputs = [ ];
     propagatedBuildInputs = o.propagatedBuildInputs ++ [ ppx_expect ];
-    doCheck = false;
   });
 
   dataloader = callPackage ./dataloader { };
@@ -1214,7 +1201,6 @@ with oself;
       ];
     in
     osuper.dune-release.overrideAttrs (o: {
-      patches = [ ];
       nativeBuildInputs = [
         makeWrapper
         ocaml
@@ -1760,8 +1746,6 @@ with oself;
     ];
   });
 
-  js_of_ocaml-compiler = osuper.js_of_ocaml-compiler.override { version = "6.5.0"; };
-
   js_of_ocaml-toplevel = osuper.js_of_ocaml-toplevel.overrideAttrs (old: {
     propagatedBuildInputs = (old.propagatedBuildInputs or [ ]) ++ [ js_of_ocaml ];
   });
@@ -1891,7 +1875,6 @@ with oself;
       rev = "e0cd3a721b385623fe1c42e08e72f914ae64d1a4";
       hash = "sha256-yOsKaXbbgLnMHKFbvFtnydymJC9wi4+I5aY75mpe/Lc=";
     };
-    patches = [ ];
   });
 
   lacaml = osuper.lacaml.overrideAttrs (_: {
@@ -1908,10 +1891,7 @@ with oself;
     dontGzipMan = true;
   });
 
-  landmarks-ppx = osuper.landmarks-ppx.overrideAttrs (_: {
-    doCheck = false;
-    patches = [ ];
-  });
+  landmarks-ppx = disableTests osuper.landmarks-ppx;
 
   letters = osuper.letters.overrideAttrs (old: {
     postPatch = (old.postPatch or "") + ''
@@ -1972,17 +1952,7 @@ with oself;
     };
   });
 
-  logs = (osuper.logs.override { jsooSupport = false; }).overrideAttrs (_: {
-    pname = "logs";
-    propagatedBuildInputs = [ ];
-    buildPhase = ''
-      ${topkg.run} build \
-        --with-lwt true \
-        --with-cmdliner true \
-        --with-fmt true \
-        --with-js_of_ocaml-compiler false
-    '';
-  });
+  logs = osuper.logs.override { jsooSupport = false; };
 
   logs-ppx = callPackage ./logs-ppx { };
   lmdb = buildDunePackage {
@@ -2045,7 +2015,10 @@ with oself;
     };
   });
 
-  lwt_react = callPackage ./lwt/react.nix { };
+  # Use the runtime's exception filter, missing from Nixpkgs' Lwt 5.6 source.
+  lwt_react = osuper.lwt_react.overrideAttrs (_: {
+    inherit (lwt) src;
+  });
 
   lz4 = buildDunePackage {
     pname = "lz4";
@@ -2178,13 +2151,6 @@ with oself;
     propagatedBuildInputs = old.propagatedBuildInputs ++ [ macaddr ];
   });
 
-  mirage-runtime = osuper.mirage-runtime.overrideAttrs (_: {
-    src = builtins.fetchurl {
-      url = "https://github.com/mirage/mirage/releases/download/v4.10.4/mirage-4.10.4.tbz";
-      sha256 = "0zmlz58v1ra1rmss93yhrlpnpi9k1iwmvlc7yijy2ksj6nc0bszm";
-    };
-  });
-
   mirage-kv-unix = buildDunePackage {
     pname = "mirage-kv-unix";
     version = "3.0.0";
@@ -2270,11 +2236,6 @@ with oself;
           url = "https://github.com/robur-coop/miou/releases/download/v0.10.3/miou-0.10.3.tbz";
           hash = "sha256-xIZSrtgp0bKTSDLHUKO+PGdSYBeu9C7vs7PpqDkpnLs=";
         };
-        doCheck = false;
-        checkInputs = [
-          dscheck
-          fmt
-        ];
       };
 
   mlsolver = buildDunePackage {
@@ -2316,7 +2277,6 @@ with oself;
       sha256 = "sha256-TOgN4dhI7yjP4cm7q/yvVOtauXMnKOCdMjAgVNzNvSA=";
     };
 
-    doCheck = false;
     propagatedBuildInputs = o.propagatedBuildInputs ++ [ cmdliner ];
     postPatch = ''
       rm -rf bin/dune
@@ -2517,9 +2477,8 @@ with oself;
     };
   };
 
-  num = (osuper.num.override { withStatic = true; }).overrideAttrs (o: {
+  num = osuper.num.overrideAttrs (_: {
     buildFlags = [ "opam-modern" ];
-    patches = [ ];
     installPhase = ''
       # Not sure if this is entirely correct, but opaline doesn't like `lib_root`
       substituteInPlace num.install --replace-fail lib_root lib
@@ -2546,18 +2505,6 @@ with oself;
     if lib.versionAtLeast ocaml.version "5.2" then callPackage ./ocaml-index { } else null;
 
   ocaml-protoc = disableTests osuper.ocaml-protoc;
-  ocaml-protoc-plugin = osuper.ocaml-protoc-plugin.overrideAttrs (o: {
-    src = builtins.fetchurl {
-      url = "https://github.com/andersfugmann/ocaml-protoc-plugin/releases/download/6.1.0/ocaml-protoc-plugin-6.1.0.tbz";
-      sha256 = "0yy5d2ih21inx02gdylcscp30gd9vvrm7ky1abyzahcypz3x2m32";
-    };
-    buildInputs = o.buildInputs ++ [
-      ptime
-      base64
-      dune-configurator
-    ];
-    doCheck = false;
-  });
 
   ocamlfuse = osuper.ocamlfuse.overrideAttrs (_: {
     meta = {
@@ -2593,7 +2540,6 @@ with oself;
   });
 
   ocsipersist-lib = osuper.ocsipersist-lib.overrideAttrs (o: {
-    buildInputs = [ ];
     nativeBuildInputs = (o.nativeBuildInputs or [ ]) ++ [ lwt_ppx ];
   });
 
@@ -2616,7 +2562,9 @@ with oself;
   });
 
   ocaml-migrate-types = callPackage ./ocaml-migrate-types { };
+
   tw = osuper.tw.overrideAttrs (old: {
+    # The release archive embeds the CLI version in dune-project.
     version = "1.3.1";
     src = fetchurl {
       url = "https://github.com/samoht/tw/releases/download/1.3.1/tw-1.3.1.tbz";
@@ -2648,8 +2596,6 @@ with oself;
   });
 
   ocaml-lsp = osuper.ocaml-lsp.overrideAttrs (o: {
-    buildInputs = o.buildInputs ++ [ base ];
-
     patches =
       if lib.versionOlder "5.1" ocaml.version && !(lib.versionOlder "5.2" ocaml.version) then
         [ ./ocaml-lsp-1.21.patch ]
@@ -3082,7 +3028,7 @@ with oself;
     ];
   };
 
-  postgresql = (osuper.postgresql.override { inherit libpq; }).overrideAttrs (o: {
+  postgresql = osuper.postgresql.overrideAttrs (o: {
     src =
       if lib.versionAtLeast ocaml.version "5.0" then
         builtins.fetchurl {
@@ -3150,8 +3096,7 @@ with oself;
 
   ppx_jsx_embed = callPackage ./ppx_jsx_embed { };
 
-  ppx_import = (osuper.ppx_import.override { version = "1.13.0"; }).overrideAttrs (o: {
-    patches = [ ];
+  ppx_import = (osuper.ppx_import.override { version = "1.13.0"; }).overrideAttrs (_: {
     buildInputs = [ ppxlib ];
     propagatedBuildInputs = [ ];
   });
@@ -3200,12 +3145,7 @@ with oself;
 
   ppx_deriving =
     if lib.versionAtLeast ocaml.version "5.3" then
-      osuper.ppx_deriving.overrideAttrs (o: {
-        version = "6.2.0";
-        src = builtins.fetchurl {
-          url = "https://github.com/ocaml-ppx/ppx_deriving/releases/download/6.2.0/ppx_deriving-6.2.0.tbz";
-          sha256 = "1cgr1p3idf9fcr7dp0arzkd5ggh8g01vfkwdv870vfsjmkalizck";
-        };
+      osuper.ppx_deriving.overrideAttrs (_: {
         buildInputs = [ ppxlib ];
         propagatedBuildInputs = [
           findlib
@@ -3339,13 +3279,6 @@ with oself;
       yojson
     ];
   };
-
-  ppx_lun = osuper.ppx_lun.overrideAttrs (_: {
-    propagatedBuildInputs = [
-      lun
-      ppxlib_gt_0_37
-    ];
-  });
 
   processor = buildDunePackage {
     version = "0.2";
