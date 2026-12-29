@@ -5,6 +5,7 @@
   fetchurl,
   oself,
   osuper,
+  stdenv,
   makeWrapper,
   nix-eval-jobs,
 }:
@@ -12,6 +13,50 @@
 with oself;
 
 {
+  a2a-client = buildDunePackage {
+    pname = "a2a-client";
+    version = "0.5.1";
+    src = fetchurl {
+      url = "https://github.com/TaisonTsukada/a2a-ocaml/releases/download/v0.5.1/a2a-client-0.5.1.tar.gz";
+      hash = "sha256-BT7Pgrpuxb65I0m5IxRCh0427Nu3bGCP6TdY1FhVdpU=";
+    };
+    minimalOCamlVersion = "5.2";
+    propagatedBuildInputs = [
+      base64
+      ca-certs
+      cohttp
+      cohttp-eio
+      cstruct
+      domain-name
+      eio
+      eio_main
+      http
+      ipaddr
+      logs
+      mirage-crypto-rng
+      mtime
+      ptime
+      tls
+      tls-eio
+      uri
+      uuidm
+      x509
+      yojson
+    ];
+    checkInputs = [
+      alcotest
+      qcheck-alcotest
+      qcheck-core
+    ];
+    # The mock server in the tests uses the Cohttp 6 API.
+    doCheck = lib.versionOlder cohttp-eio.version "7";
+    meta = {
+      description = "Agent2Agent protocol client for Eio";
+      homepage = "https://github.com/TaisonTsukada/a2a-ocaml";
+      license = lib.licenses.mit;
+    };
+  };
+
   antithesis = buildDunePackage {
     pname = "antithesis";
     version = "0.1.0";
@@ -36,13 +81,30 @@ with oself;
 
   archi-eio = callPackage ./archi/eio.nix { };
 
+  celestine = buildDunePackage {
+    pname = "celestine";
+    version = "0.10.2";
+    src = fetchurl {
+      url = "https://github.com/Anonyfox/celestine/archive/refs/tags/v0.10.2.tar.gz";
+      hash = "sha256-+OP2UCsycs4b/3B38v2KZRuRbCufGcwLr1SjiprJjzc=";
+    };
+    minimalOCamlVersion = "5.3";
+    doCheck = true;
+    checkInputs = [ yojson ];
+    meta = {
+      description = "Astronomical positions, events and charts";
+      homepage = "https://anonyfox.github.io/celestine";
+      license = lib.licenses.mit;
+    };
+  };
+
   chatoyant = buildDunePackage {
     pname = "chatoyant";
-    version = "0.19.5";
+    version = "0.20.0";
     minimalOCamlVersion = "5.3";
     src = fetchurl {
-      url = "https://github.com/Anonyfox/chatoyant/releases/download/v0.19.5/chatoyant-v0.19.5.tbz";
-      hash = "sha256-VJiSqXY81qTvXxgJUZZUAGhGqD9UWY2ipxszFveUCgc=";
+      url = "https://github.com/Anonyfox/chatoyant/releases/download/v0.20.0/chatoyant-v0.20.0.tbz";
+      hash = "sha256-L0FiLiPiXaKaKzfTRZ6C6AQUgRp8MLJQ1+Gm5y6rkdI=";
     };
     nativeBuildInputs = [ melange ];
     buildInputs = [ ppxlib ];
@@ -124,6 +186,23 @@ with oself;
     ];
   };
 
+  everforge = buildDunePackage {
+    pname = "everforge";
+    version = "0.1.0";
+    src = fetchurl {
+      url = "https://github.com/Anonyfox/everforge/releases/download/v0.1.0/everforge-0.1.0.tar.gz";
+      hash = "sha256-1lskeyPzOo7dtoFVeEzM96/gwfs4CyzYYn3yz1NvwOw=";
+    };
+    minimalOCamlVersion = "5.3";
+    propagatedBuildInputs = [ dune-site ];
+    doCheck = true;
+    meta = {
+      description = "Game data, rules and character sheets for World of Warcraft Forever";
+      homepage = "https://github.com/Anonyfox/everforge";
+      license = lib.licenses.mit;
+    };
+  };
+
   graphql-eio = buildDunePackage {
     pname = "graphql-eio";
     inherit (graphql_parser) src version;
@@ -131,6 +210,45 @@ with oself;
       eio_main
       graphql
     ];
+  };
+
+  hunt = buildDunePackage {
+    pname = "hunt";
+    version = "0.1.3";
+    src = fetchurl {
+      url = "https://github.com/fennec-ml/hunt/releases/download/0.1.3/hunt-0.1.3.tar.gz";
+      hash = "sha256-h5gZw8ak9vsoVWWjRei0XldHTUIRGm2e37jFBw82WQQ=";
+    };
+    minimalOCamlVersion = "5.2";
+    propagatedBuildInputs = [
+      base64
+      digestif
+      domain-name
+      eio
+      eio_main
+      mirage-crypto-rng
+      ppxlib_gt_0_37
+      qcheck-core
+      re
+      tls
+      tls-eio
+      yojson
+    ];
+    doCheck = true;
+    checkInputs = [
+      ptime
+      x509
+    ];
+    # These integration tests discover browsers outside the build in /Applications.
+    preCheck = lib.optionalString stdenv.hostPlatform.isDarwin ''
+      rm test/live/{browser_test,time_test}.ml
+    '';
+    meta = {
+      description = "Unit tests, property tests and a test runner for OCaml";
+      platforms = lib.platforms.unix;
+      homepage = "https://github.com/fennec-ml/hunt";
+      license = lib.licenses.mit;
+    };
   };
 
   itf-ocaml = buildDunePackage {
@@ -256,14 +374,78 @@ with oself;
       '';
   };
 
+  multicont = buildDunePackage {
+    pname = "multicont";
+    version = "1.0.4";
+    src = fetchurl {
+      url = "https://github.com/dhil/ocaml-multicont/releases/download/v1.0.4/multicont-1.0.4.tbz";
+      hash = "sha256-sAmgRNgFRTeMxheyQAZFzuRSF1ooQkL9T3iJ3R9zjgs=";
+    };
+    minimalOCamlVersion = "5.2";
+    buildInputs = [ dune-configurator ];
+    doCheck = true;
+    meta = {
+      description = "Multi-shot continuations for OCaml";
+      homepage = "https://github.com/dhil/ocaml-multicont";
+      license = lib.licenses.mit;
+    };
+  };
+
+  odoc-driver = buildDunePackage {
+    pname = "odoc-driver";
+    inherit (odoc) version src;
+    minimalOCamlVersion = "5.1";
+    nativeBuildInputs = [
+      makeWrapper
+      odoc
+      odoc-md
+      sherlodoc
+    ];
+    # The driver uses separately installed tools, outside its Dune workspace.
+    postPatch = ''
+      substituteInPlace src/driver/bin/dune \
+        --replace-fail '(package odoc)' '%{bin:odoc}' \
+        --replace-fail '(package odoc-md)' '%{bin:odoc-md}'
+    '';
+    postFixup = ''
+      for driver in "$out"/bin/odoc_driver*; do
+        wrapProgram "$driver" --prefix PATH : "${
+          lib.makeBinPath [
+            odoc
+            odoc-md
+            sherlodoc
+          ]
+        }"
+      done
+    '';
+    buildInputs = [ ppx_sexp_conv ];
+    propagatedBuildInputs = [
+      bos
+      cmdliner
+      eio_main
+      findlib
+      fpath
+      logs
+      opam-format
+      progress
+      sexplib
+      yojson
+    ];
+    meta = {
+      inherit (odoc.meta) homepage license changelog;
+      description = "Driver for generating documentation for installed OCaml packages";
+      mainProgram = "odoc_driver";
+    };
+  };
+
   otterface =
     if lib.versions.majorMinor ocaml.version == "5.5" then
       buildDunePackage {
         pname = "otterface";
-        version = "0.1.1";
+        version = "0.1.3";
         src = fetchurl {
-          url = "https://github.com/tarides/otterface/archive/refs/tags/v0.1.1.tar.gz";
-          hash = "sha256-MVhIGsyCv/bweGSh2EI82Yn22L2EaYX0XJ626xGJkYM=";
+          url = "https://github.com/tarides/otterface/archive/refs/tags/v0.1.3.tar.gz";
+          hash = "sha256-4TT1n+ZE4xjLEx2lN5GNDzY081OznkK2folcvmYgS+0=";
         };
         buildInputs = [ cmdliner ];
         doCheck = true;
@@ -419,6 +601,30 @@ with oself;
     propagatedBuildInputs = [ cmdliner ];
   };
 
+  silk = buildDunePackage {
+    pname = "silk";
+    version = "0.1.0";
+    src = fetchurl {
+      url = "https://github.com/KavanPrice/silk/archive/refs/tags/v0.1.0.tar.gz";
+      hash = "sha256-6Zsv3pzFwfnim4NEYuWpwkuvIMmgmBe5cVkNiYSY4jc=";
+    };
+    minimalOCamlVersion = "5.0";
+    propagatedBuildInputs = [
+      angstrom
+      ca-certs
+      domain-name
+      eio
+      mirage-crypto-rng
+      tls-eio
+    ];
+    doCheck = true;
+    meta = {
+      description = "MQTT client for Eio";
+      homepage = "https://github.com/KavanPrice/silk";
+      license = lib.licenses.mit;
+    };
+  };
+
   tar-eio = buildDunePackage {
     pname = "tar-eio";
     inherit (tar) version src;
@@ -455,5 +661,47 @@ with oself;
       '';
   });
 
+  yescrypt = buildDunePackage {
+    pname = "yescrypt";
+    version = "0.1.2";
+    src = fetchurl {
+      url = "https://github.com/khalidbelk/ocaml-yescrypt/archive/refs/tags/0.1.2.tar.gz";
+      hash = "sha256-GffWvWjRMc9eeNpbB7vDcthWcsTRB407twqZXMaaLQs=";
+    };
+    minimalOCamlVersion = "5.0";
+    propagatedBuildInputs = [ ctypes ];
+    doCheck = true;
+    checkInputs = [ ounit2 ];
+    meta = {
+      description = "OCaml bindings for the Yescrypt key derivation function";
+      homepage = "https://github.com/khalidbelk/ocaml-yescrypt";
+      license = lib.licenses.asl20;
+    };
+  };
+
   httpun-ws-eio = callPackage ./httpun-ws/eio.nix { };
 }
+// lib.optionalAttrs (lib.versionAtLeast osuper.ocaml.version "5.3") (
+  let
+    ffmpeg-base = {
+      version = "2.0.0";
+      src = fetchurl {
+        url = "https://github.com/savonet/ocaml-ffmpeg/archive/refs/tags/v2.0.0.tar.gz";
+        hash = "sha256-L+sK7CmlWxIccE4qeonss4e5uvNCkAtqbTdRQ2wXHY8=";
+      };
+      meta = osuper.ffmpeg.meta // {
+        changelog = "https://github.com/savonet/ocaml-ffmpeg/blob/v2.0.0/CHANGES";
+      };
+    };
+  in
+  lib.genAttrs [
+    "ffmpeg"
+    "ffmpeg-av"
+    "ffmpeg-avcodec"
+    "ffmpeg-avdevice"
+    "ffmpeg-avfilter"
+    "ffmpeg-avutil"
+    "ffmpeg-swresample"
+    "ffmpeg-swscale"
+  ] (name: osuper.${name}.override { inherit ffmpeg-base; })
+)

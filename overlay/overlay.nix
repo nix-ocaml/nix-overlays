@@ -155,10 +155,10 @@ in
   ) { };
 
   docfd = super.docfd.overrideAttrs (old: {
-    version = "13.2.0";
+    version = "13.3.0";
     src = fetchurl {
-      url = "https://github.com/darrenldl/docfd/releases/download/13.2.0/13.2.0.tar.gz";
-      hash = "sha256-hpx8JhRptncCoRRvN1W0tVI7uQ+rRl3FEu7dmvuL18Q=";
+      url = "https://github.com/darrenldl/docfd/releases/download/13.3.0/13.3.0.tar.gz";
+      hash = "sha256-qvo4Qh9uPXd1V+Xb2EW7gl7q4ts2hj+PawFobRHappI=";
     };
     sourceRoot = ".";
     minimalOCamlVersion = "5.2";
@@ -174,10 +174,10 @@ in
   });
 
   anders = super.anders.overrideAttrs (_: {
-    version = "5.12.1";
+    version = "5.12.2";
     src = fetchurl {
-      url = "https://github.com/groupoid/anders/archive/refs/tags/5.12.1.tar.gz";
-      hash = "sha256-1+1CpJhiR/NWJxvKWRK341WY/UypFOFHX3/GyC2i50o=";
+      url = "https://github.com/groupoid/anders/archive/refs/tags/5.12.2.tar.gz";
+      hash = "sha256-s0CrjUYcnS/21rZFEpS3tz8dKGjs0euNSjsL/SRZRgo=";
     };
   });
 

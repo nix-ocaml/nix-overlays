@@ -131,11 +131,11 @@ with oself;
 
   adapton = buildDunePackage {
     pname = "adapton";
-    version = "0.1.0";
+    version = "0.4.0";
     minimalOCamlVersion = "4.14";
     src = fetchurl {
-      url = "https://github.com/Adapton/adapton-ml/releases/download/v0.1.0/adapton-0.1.0.tbz";
-      hash = "sha256-4fG8wTksD0rALL5sXkVTF2OBBHCVpwe9PT9guE4YLOQ=";
+      url = "https://github.com/Adapton/adapton-ml/archive/refs/tags/v0.4.0.tar.gz";
+      hash = "sha256-KtI+KNTi78pcxSWcni0pwOT3g58drcYYOEzHWmi613U=";
     };
     doCheck = true;
     meta = {
@@ -170,6 +170,26 @@ with oself;
       uutf
       mdx
     ];
+  });
+
+  alsa = osuper.alsa.overrideAttrs (old: {
+    version = "0.3.1";
+    src = fetchurl {
+      url = "https://github.com/savonet/ocaml-alsa/archive/refs/tags/v0.3.1.tar.gz";
+      hash = "sha256-fA0MsfXrzs3l3EcBTkFDjExl+AiGO5a0wctnhf+IgLo=";
+    };
+    minimalOCamlVersion = "4.14";
+    nativeBuildInputs = old.nativeBuildInputs ++ [ pkg-config ];
+  });
+
+  ao = osuper.ao.overrideAttrs (old: {
+    version = "0.2.5";
+    src = fetchurl {
+      url = "https://github.com/savonet/ocaml-ao/archive/refs/tags/v0.2.5.tar.gz";
+      hash = "sha256-SEogC00/dWK46E7X/SPaZWCmjrDse6zR2u8YJZgCA3o=";
+    };
+    minimalOCamlVersion = "4.14";
+    nativeBuildInputs = old.nativeBuildInputs ++ [ pkg-config ];
   });
 
   angstrom = osuper.angstrom.overrideAttrs (_: {
@@ -925,6 +945,15 @@ with oself;
 
   cryptokit = (osuper.cryptokit.override { zlib = zlib-oc; });
 
+  csexp = osuper.csexp.overrideAttrs (_: {
+    version = "1.6.0";
+    src = fetchurl {
+      url = "https://github.com/ocaml-dune/csexp/releases/download/1.6.0/csexp-1.6.0.tbz";
+      hash = "sha256-g82F86+dN9LaaCBc9erTTzR85FGMxQcFkT+oRLJFAqU=";
+    };
+    minimalOCamlVersion = "4.11";
+  });
+
   ctypes = osuper.ctypes.overrideAttrs (o: {
     nativeBuildInputs = o.nativeBuildInputs ++ [ pkg-config ];
   });
@@ -986,6 +1015,16 @@ with oself;
 
   domain-local-await = disableTests osuper.domain-local-await;
   thread-table = disableTests osuper.thread-table;
+
+  dns-certify = osuper.dns-certify.overrideAttrs (old: {
+    # X.509 1.3 folds path building into verify_chain_of_trust (ocaml-dns#444).
+    patches = (old.patches or [ ]) ++ [
+      (fetchurl {
+        url = "https://github.com/mirage/ocaml-dns/commit/a3f09c23c61260512f18f2bc5f45fb96b67c622d.patch";
+        hash = "sha256-QruXhK8lRGVqGxCQ12BC16fjFTXIdusGMYhtHdGhKsc=";
+      })
+    ];
+  });
 
   domainslib = disableTests osuper.domainslib;
 
@@ -1239,11 +1278,29 @@ with oself;
     else
       null;
 
-  elpi = osuper.elpi.overrideAttrs (old: {
-    version = "4.1.3";
+  ecs = buildDunePackage {
+    pname = "ecs";
+    version = "0.1.0";
     src = fetchurl {
-      url = "https://github.com/LPCIC/elpi/releases/download/v4.1.3/elpi-4.1.3.tbz";
-      hash = "sha256-u1BdbR8NWh2NcWe8+sVPim9pGtCa7xaMjahAzs/1Zpk=";
+      url = "https://github.com/dalps/ocaml-ecs/archive/refs/tags/0.1.0.tar.gz";
+      hash = "sha256-Z2VZ/T+hRoXosiFwLJzIXNWYEGzqj36eAIXh+yf2Buw=";
+    };
+    minimalOCamlVersion = "4.14";
+    propagatedBuildInputs = [ ppxlib ];
+    doCheck = true;
+    checkInputs = [ ppx_expect ];
+    meta = {
+      description = "Entity component system with a PPX for deriving component types";
+      homepage = "https://codeberg.org/dalps/ocaml-ecs";
+      license = lib.licenses.mit;
+    };
+  };
+
+  elpi = osuper.elpi.overrideAttrs (old: {
+    version = "4.1.4";
+    src = fetchurl {
+      url = "https://github.com/LPCIC/elpi/releases/download/v4.1.4/elpi-4.1.4.tbz";
+      hash = "sha256-yQg7mOXSLNP0Z1R7J8tPfhrHozisYobryiuytbB3K/8=";
     };
     minimalOCamlVersion = "4.13";
     nativeBuildInputs = old.nativeBuildInputs ++ [ atdts ];
@@ -1422,10 +1479,10 @@ with oself;
     if lib.versionAtLeast ocaml.version "5.0" then callPackage ./gluten/eio.nix { } else null;
 
   google-drive-ocamlfuse = osuper.google-drive-ocamlfuse.overrideAttrs (old: {
-    version = "0.9.2";
+    version = "0.9.3";
     src = fetchurl {
-      url = "https://github.com/astrada/google-drive-ocamlfuse/archive/refs/tags/v0.9.2.tar.gz";
-      hash = "sha256-oJL8XvQAtBqSU2EgQd/LhkKLqTXNkNwBs401pEpP5X0=";
+      url = "https://github.com/astrada/google-drive-ocamlfuse/archive/refs/tags/v0.9.3.tar.gz";
+      hash = "sha256-X335jKQlrfksZc8wrZjA/w1LRUlAEu/l2FT9kkDyZXw=";
     };
     buildInputs = old.buildInputs ++ [
       camlidl
@@ -1468,14 +1525,33 @@ with oself;
     buildInputs = (old.buildInputs or [ ]) ++ [ ppxlib ];
   });
 
-  gendarme = osuper.gendarme.overrideAttrs (
-    old:
-    lib.optionalAttrs (old.version == "0.7") {
-      # The 0.7 tag was published on opam as 0.7.0.
-      version = "0.7.0";
-      inherit (osuper.gendarme) src;
-    }
-  );
+  gendarme = osuper.gendarme.overrideAttrs (old: {
+    version = "1.0.0";
+    src = fetchurl {
+      url = "https://github.com/bensmrs/gendarme/archive/refs/tags/1.0.tar.gz";
+      hash = "sha256-BFd7nt+oozNp8TweWeRey6zhtK+UmZzmNrsUrm1M0l0=";
+    };
+    meta = old.meta // {
+      changelog = "https://github.com/bensmrs/gendarme/releases/tag/1.0";
+    };
+  });
+
+  gendarme-sexp = buildDunePackage {
+    pname = "gendarme-sexp";
+    inherit (gendarme) version src;
+    minimalOCamlVersion = "4.13";
+    propagatedBuildInputs = [
+      ppx_marshal_ext
+      sexplib
+    ];
+    meta = gendarme.meta // {
+      description = "Marshal OCaml data structures to S-expressions";
+    };
+  };
+
+  ppx_marshal = osuper.ppx_marshal.overrideAttrs (old: {
+    checkInputs = old.checkInputs ++ [ gendarme-sexp ];
+  });
 
   graphql_parser = callPackage ./graphql/parser.nix { };
   graphql = callPackage ./graphql { };
@@ -2201,13 +2277,16 @@ with oself;
     doCheck = true;
   });
 
-  mm = osuper.mm.overrideAttrs (_: {
-    version = "0.8.7";
-    src = fetchurl {
-      url = "https://github.com/savonet/ocaml-mm/archive/refs/tags/v0.8.7.tar.gz";
-      hash = "sha256-wY3VLCFS17zMAMlh1UydBD6emrk64P6B+oya6mtCUFM=";
-    };
-  });
+  # ALSA is an optional backend and is only available on Linux.
+  mm =
+    (osuper.mm.override { alsa = if stdenv.hostPlatform.isLinux then alsa else null; }).overrideAttrs
+      (_: {
+        version = "0.8.8";
+        src = fetchurl {
+          url = "https://github.com/savonet/ocaml-mm/archive/refs/tags/v0.8.8.tar.gz";
+          hash = "sha256-kjyfZefq3E/Uo8YUmm7h1KQoX9CwyMnvinmGbnBLHyQ=";
+        };
+      });
 
   msat = osuper.msat.overrideAttrs (o: {
     postPatch = (o.postPatch or "") + ''
@@ -2818,11 +2897,28 @@ with oself;
     ];
   });
 
+  odoc-md = buildDunePackage {
+    pname = "odoc-md";
+    inherit (odoc) version src;
+    minimalOCamlVersion = "4.14";
+    # odoc's libraries need its private build inputs when linked into odoc-md.
+    buildInputs = [
+      cmarkit
+      odoc
+    ]
+    ++ odoc.buildInputs;
+    meta = {
+      inherit (odoc.meta) homepage license changelog;
+      description = "Markdown support for odoc";
+      mainProgram = "odoc-md";
+    };
+  };
+
   odoc-parser = osuper.odoc-parser.overrideAttrs (old: rec {
-    version = "3.2.2";
+    version = "3.3.0";
     src = fetchurl {
       url = "https://github.com/ocaml/odoc/releases/download/${version}/odoc-${version}.tbz";
-      hash = "sha256-17lWfsny+ZxFV5mdeOJoyXvLXKuHcLXnTWlPWr1t/64=";
+      hash = "sha256-yZgxvcX/1YP/Px2MHsTrp9M1EdOPSXeVa7e7k7qU7kk=";
     };
     meta = old.meta // {
       changelog = "https://github.com/ocaml/odoc/blob/${version}/CHANGES.md";
@@ -3468,6 +3564,38 @@ with oself;
     checkInputs = o.checkInputs ++ [ hex ];
   });
 
+  ppx_subliner = buildDunePackage {
+    pname = "ppx_subliner";
+    version = "0.3.0";
+    src = fetchurl {
+      url = "https://github.com/bn-d/ppx_subliner/archive/refs/tags/v0.3.0.tar.gz";
+      hash = "sha256-4bek/EMoaZpf09qyPh8G3pqAjvn8IpT2j0IUlFi5qKw=";
+    };
+    minimalOCamlVersion = "4.08";
+    buildInputs = [ ppx_make ];
+    propagatedBuildInputs = [
+      cmdliner
+      ppxlib
+    ];
+    doCheck = true;
+    checkInputs = [
+      alcotest
+      ppx_show
+      result
+    ];
+    # ppx_deriving_cmdliner requires Cmdliner 1 and ppxlib < 0.36.
+    # Derive the group test's positional argument with subliner on Cmdliner 2.
+    preCheck = ''
+      substituteInPlace test/dune --replace-fail 'ppx_subliner ppx_deriving_cmdliner' 'ppx_subliner'
+      substituteInPlace test/test_group_cmd.{ml,mli} --replace-fail '[@@deriving cmdliner]' '[@@deriving subliner]'
+    '';
+    meta = {
+      description = "Derive Cmdliner commands and subcommands from OCaml types";
+      homepage = "https://github.com/bn-d/ppx_subliner";
+      license = lib.licenses.mit;
+    };
+  };
+
   ppx_deriving_rpc = osuper.ppx_deriving_rpc.overrideAttrs (o: {
     postPatch =
       (o.postPatch or "")
@@ -3510,6 +3638,16 @@ with oself;
   });
 
   sendfile = callPackage ./sendfile { };
+
+  samplerate = osuper.samplerate.overrideAttrs (old: {
+    version = "0.1.7";
+    src = fetchurl {
+      url = "https://github.com/savonet/ocaml-samplerate/archive/refs/tags/v0.1.7.tar.gz";
+      hash = "sha256-JsRqJNFyNUUPrAko4HmBMAjRBfiJyyvMBgeYA6PDZgk=";
+    };
+    minimalOCamlVersion = "4.14";
+    nativeBuildInputs = old.nativeBuildInputs ++ [ pkg-config ];
+  });
 
   sherlodoc = callPackage ./sherlodoc { };
 
@@ -4008,6 +4146,63 @@ with oself;
     '';
   });
 
+  syto = buildDunePackage {
+    pname = "syto";
+    version = "0.2.0";
+    src = fetchurl {
+      url = "https://codeberg.org/duras/syto/releases/download/0.2.0/syto-0.2.0.tar.gz";
+      hash = "sha256-1sYiMuA58gJIyg1SYvp6zLjGIzMF3pTuMQzYEEpFPRg=";
+    };
+    minimalOCamlVersion = "4.14";
+    doCheck = true;
+    checkInputs = [
+      alcotest
+      mdx
+    ];
+    nativeCheckInputs = [ mdx ];
+    meta = {
+      description = "POSIX filename and path pattern matching";
+      homepage = "https://codeberg.org/duras/syto";
+      license = lib.licenses.isc;
+    };
+  };
+
+  tbls = buildDunePackage {
+    pname = "tbls";
+    version = "0.5.0";
+    src = fetchurl {
+      url = "https://codeberg.org/duras/tbls/releases/download/0.5.0/tbls-0.5.0.tar.gz";
+      hash = "sha256-gjYRIPApyEt/D41p9j3NKq5atyxukiIOb6rOJNRdn7E=";
+    };
+    minimalOCamlVersion = "4.14";
+    doCheck = true;
+    checkInputs = [
+      alcotest
+      mdx
+      uucp
+    ];
+    nativeCheckInputs = [ mdx ];
+    meta = {
+      description = "Render tables as plain text, Markdown or HTML";
+      homepage = "https://codeberg.org/duras/tbls";
+      license = lib.licenses.isc;
+      mainProgram = "tbls";
+    };
+  };
+
+  x509 = osuper.x509.overrideAttrs (old: {
+    version = "1.3.0";
+    src = fetchurl {
+      url = "https://github.com/mirleft/ocaml-x509/releases/download/v1.3.0/x509-1.3.0.tbz";
+      hash = "sha256-GSHGSdihVd/pGXt/SkqnjJj4kw2/QwPH730hvPA+sx4=";
+    };
+    minimalOCamlVersion = "4.13";
+    propagatedBuildInputs = old.propagatedBuildInputs ++ [
+      mirage-crypto-rng
+      ptime
+    ];
+  });
+
   zstd = buildDunePackage {
     pname = "zstd";
     version = "0.4";
@@ -4033,6 +4228,7 @@ with oself;
         cacert
         oself
         osuper
+        stdenv
         lib
         makeWrapper
         nix-eval-jobs
