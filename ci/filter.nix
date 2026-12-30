@@ -110,9 +110,6 @@ let
     # incompatible with new ppxlib?
     "metapp"
 
-    # not compatible with latest odoc
-    "sherlodoc"
-
     # Broken after upstream package updates
     "drom"
     "goblint-cil"
@@ -225,7 +222,6 @@ let
     "mopsa"
 
     "alsa"
-    "mm"
 
     "uring"
     "eio_linux"
