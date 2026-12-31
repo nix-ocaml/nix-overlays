@@ -1144,15 +1144,10 @@ with oself;
       };
     in
     dune_pkg.overrideAttrs (o: {
-      # Nixpkgs requests an older Dune source for some OCaml 4.12 libraries.
-      src =
-        if o.version == version then
-          fetchurl {
-            url = "https://github.com/ocaml/dune/releases/download/${version}/dune-${version}.tbz";
-            hash = "sha256-+ELb2d9TePS5Ad5O6Yk6HSk+rDLwbRxnT5CAjvmQzWk=";
-          }
-        else
-          o.src;
+      src = fetchurl {
+        url = "https://github.com/ocaml/dune/releases/download/${version}/dune-${version}.tbz";
+        hash = "sha256-+ELb2d9TePS5Ad5O6Yk6HSk+rDLwbRxnT5CAjvmQzWk=";
+      };
       nativeBuildInputs = o.nativeBuildInputs ++ [ makeWrapper ];
       postFixup =
         if stdenv.hostPlatform.isDarwin then
