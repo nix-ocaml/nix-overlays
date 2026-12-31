@@ -4,7 +4,7 @@
   dune-rpc,
   lwt,
   csexp,
-  result,
+  stdune,
 }:
 
 buildDunePackage {
@@ -15,7 +15,7 @@ buildDunePackage {
     csexp
     dune-rpc
     lwt
-    result
+    stdune
   ];
   dontAddPrefix = true;
 }
