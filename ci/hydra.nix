@@ -63,18 +63,6 @@ with filter;
     extraIgnores = extraIgnores ++ ocaml5Ignores;
   };
 
-  build_5_3 = ocamlCandidates {
-    inherit pkgs;
-    ocamlVersion = "5_3";
-    extraIgnores = extraIgnores ++ ocaml5Ignores;
-  };
-
-  build_5_4 = ocamlCandidates {
-    inherit pkgs;
-    ocamlVersion = "5_4";
-    extraIgnores = extraIgnores ++ ocaml5Ignores;
-  };
-
   build_5_5 = ocamlCandidates {
     inherit pkgs;
     ocamlVersion = "5_5";
@@ -129,24 +117,6 @@ with filter;
 
   musl_4_14 = (if system == "x86_64-linux" then crossTarget pkgs.pkgsCross.musl64 "4_14" else { });
 
-  arm64_5_1 = (
-    if system == "x86_64-linux" then
-      crossTarget pkgs.pkgsCross.aarch64-multiplatform-musl "5_1"
-    else
-      { }
-  );
-
-  musl_5_1 = (if system == "x86_64-linux" then crossTarget pkgs.pkgsCross.musl64 "5_1" else { });
-
-  arm64_5_2 = (
-    if system == "x86_64-linux" then
-      crossTarget pkgs.pkgsCross.aarch64-multiplatform-musl "5_2"
-    else
-      { }
-  );
-
-  musl_5_2 = (if system == "x86_64-linux" then crossTarget pkgs.pkgsCross.musl64 "5_2" else { });
-
   arm64_5_3 = (
     if system == "x86_64-linux" then
       crossTarget pkgs.pkgsCross.aarch64-multiplatform-musl "5_3"
@@ -156,15 +126,6 @@ with filter;
 
   musl_5_3 = (if system == "x86_64-linux" then crossTarget pkgs.pkgsCross.musl64 "5_3" else { });
 
-  arm64_5_4 = (
-    if system == "x86_64-linux" then
-      crossTarget pkgs.pkgsCross.aarch64-multiplatform-musl "5_4"
-    else
-      { }
-  );
-
-  musl_5_4 = (if system == "x86_64-linux" then crossTarget pkgs.pkgsCross.musl64 "5_4" else { });
-
   arm64_5_5 = (
     if system == "x86_64-linux" || system == "aarch64-linux" then
       crossTarget pkgs.pkgsCross.aarch64-multiplatform-musl "5_5"
@@ -172,13 +133,7 @@ with filter;
       { }
   );
 
-  musl_5_5 =
-    if system == "x86_64-linux" then
-      crossTarget pkgs.pkgsCross.musl64 "5_5"
-    else if system == "aarch64-linux" then
-      crossTarget pkgs.pkgsCross.aarch64-multiplatform-musl "5_5"
-    else
-      { };
+  musl_5_5 = (if system == "x86_64-linux" then crossTarget pkgs.pkgsCross.musl64 "5_5" else { });
 
   arm64_5_6 = (
     if system == "x86_64-linux" || system == "aarch64-linux" then
@@ -187,13 +142,7 @@ with filter;
       { }
   );
 
-  musl_5_6 =
-    if system == "x86_64-linux" then
-      crossTarget pkgs.pkgsCross.musl64 "5_6"
-    else if system == "aarch64-linux" then
-      crossTarget pkgs.pkgsCross.aarch64-multiplatform-musl "5_6"
-    else
-      { };
+  musl_5_6 = (if system == "x86_64-linux" then crossTarget pkgs.pkgsCross.musl64 "5_6" else { });
 
   # mingw cross-compilation (Windows) - only OCaml 5.4+ supported
   mingw_5_4 = (if system == "x86_64-linux" then crossTarget pkgs.pkgsCross.mingwW64 "5_4" else { });

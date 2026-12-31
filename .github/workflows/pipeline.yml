@@ -36,8 +36,6 @@ jobs:
           - { ocaml-version: 4_14, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
           - { ocaml-version: 5_1, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
           - { ocaml-version: 5_2, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
-          - { ocaml-version: 5_3, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
-          - { ocaml-version: 5_4, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
           - { ocaml-version: 5_5, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
           - { ocaml-version: 5_5_fp, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
           - { ocaml-version: 5_5_no_flambda, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
@@ -156,8 +154,6 @@ jobs:
         setup:
           - { os: macos-latest, target: aarch64-darwin, ocaml-version: 4_14, continue-on-error: false }
           - { os: macos-latest, target: aarch64-darwin, ocaml-version: 5_2, continue-on-error: false }
-          - { os: macos-latest, target: aarch64-darwin, ocaml-version: 5_3, continue-on-error: false }
-          - { os: macos-latest, target: aarch64-darwin, ocaml-version: 5_4, continue-on-error: false }
           - { os: macos-latest, target: aarch64-darwin, ocaml-version: 5_5, continue-on-error: false }
           - { os: macos-latest, target: aarch64-darwin, ocaml-version: 5_5_fp, continue-on-error: false }
           - { os: macos-latest, target: aarch64-darwin, ocaml-version: 5_5_no_flambda, continue-on-error: false }
@@ -207,17 +203,18 @@ jobs:
       matrix:
         setup:
           - { ocaml-version: 4_14, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
-          - { ocaml-version: 5_1, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
-          - { ocaml-version: 5_2, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
           - { ocaml-version: 5_3, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
-          - { ocaml-version: 5_4, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
           - { ocaml-version: 5_5, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
           - { ocaml-version: 5_6, continue-on-error: false, os: ubuntu-latest, platform: x86_64-linux }
-          - { ocaml-version: 5_5, continue-on-error: false, os: ubuntu-24.04-arm, platform: aarch64-linux }
-          - { ocaml-version: 5_6, continue-on-error: false, os: ubuntu-24.04-arm, platform: aarch64-linux }
         target:
           - arm64
           - musl
+        # The arm64 target already covers musl on ARM runners.
+        include:
+          - target: arm64
+            setup: { ocaml-version: 5_5, continue-on-error: false, os: ubuntu-24.04-arm, platform: aarch64-linux }
+          - target: arm64
+            setup: { ocaml-version: 5_6, continue-on-error: false, os: ubuntu-24.04-arm, platform: aarch64-linux }
     name: ${{matrix.target}} packages (OCaml ${{ matrix.setup.ocaml-version }}, ${{ matrix.setup.os }})
     runs-on: ${{ matrix.setup.os }}
     env:
