@@ -1133,7 +1133,9 @@ with oself;
   dune_2 = oself.dune_3;
   dune_3 =
     let
+      version = "3.26.0";
       dune_pkg = oself.callPackage (path + "/pkgs/by-name/du/dune/package.nix") {
+        inherit version;
         buildPackages = buildPackages // {
           buildPackages = {
             ocamlPackages = oself;
@@ -1142,10 +1144,9 @@ with oself;
       };
     in
     dune_pkg.overrideAttrs (o: {
-      version = "3.25.0";
       src = fetchurl {
-        url = "https://github.com/ocaml/dune/releases/download/3.25.0/dune-3.25.0.tbz";
-        hash = "sha256-HXBnefqEBXaaGuZn5LqvQiDth+ydi+nU/qDPdb15ATs=";
+        url = "https://github.com/ocaml/dune/releases/download/${version}/dune-${version}.tbz";
+        hash = "sha256-+ELb2d9TePS5Ad5O6Yk6HSk+rDLwbRxnT5CAjvmQzWk=";
       };
       nativeBuildInputs = o.nativeBuildInputs ++ [ makeWrapper ];
       postFixup =
@@ -1166,23 +1167,71 @@ with oself;
   dune-build-info = osuper.dune-build-info.overrideAttrs (o: {
     inherit (dune_3) src version;
     buildInputs = [ ];
-    propagatedBuildInputs = [ pp ];
     meta = o.meta // {
       inherit (dune_3.meta) homepage;
     };
   });
+  dune-monitor = buildDunePackage {
+    pname = "dune-monitor";
+    inherit (dune_3) src version;
+    minimalOCamlVersion = "4.14";
+    buildInputs = [
+      csexp
+      dune-build-info
+      dune-rpc
+      dune-rpc-lwt
+      lwd
+      lwt
+      nottui
+      notty-community
+      pp
+      stdune
+      xdg
+    ];
+    meta = {
+      inherit (dune_3.meta) homepage license changelog;
+      description = "Interactive terminal monitor for Dune builds";
+      mainProgram = "dune-monitor";
+      platforms = lib.platforms.unix;
+    };
+  };
   dune-rpc = osuper.dune-rpc.overrideAttrs (o: {
     propagatedBuildInputs = o.propagatedBuildInputs ++ [ re ];
   });
   dune-rpc-lwt = callPackage ./dune/rpc-lwt.nix { };
+  dune-rules-plugin = buildDunePackage {
+    pname = "dune-rules-plugin";
+    inherit (dune_3) src version;
+    minimalOCamlVersion = "5.4";
+    propagatedBuildInputs = [
+      csexp
+      dune-rpc
+    ];
+    meta = {
+      inherit (dune_3.meta) homepage license changelog;
+      description = "API for writing Dune rule plugins";
+    };
+  };
+  dune-rules-plugin-lwt = buildDunePackage {
+    pname = "dune-rules-plugin-lwt";
+    inherit (dune_3) src version;
+    minimalOCamlVersion = "5.4";
+    propagatedBuildInputs = [
+      dune-rpc-lwt
+      dune-rules-plugin
+      lwt
+    ];
+    meta = {
+      inherit (dune_3.meta) homepage license changelog;
+      description = "API for writing Dune rule plugins using Lwt";
+    };
+  };
   # These packages have been merged into dune-rpc.
   dune-action-plugin = null;
   dune-glob = null;
-  dune-private-libs = osuper.dune-private-libs.overrideAttrs (o: {
-    propagatedBuildInputs = o.propagatedBuildInputs ++ [ pp ];
-  });
-  dune-site = osuper.dune-site.overrideAttrs (o: {
-    propagatedBuildInputs = o.propagatedBuildInputs ++ [ pp ];
+  dune-private-libs = osuper.dune-private-libs.overrideAttrs (_: {
+    # The META parser and section library are self-contained as of Dune 3.26.
+    propagatedBuildInputs = [ ];
   });
   fiber = osuper.fiber.overrideAttrs (o: {
     propagatedBuildInputs = [
@@ -1670,6 +1719,13 @@ with oself;
   index = osuper.index.overrideAttrs (
     old:
     {
+      # Dune 3.26 rejects the CLI test's directory as a file target (mirage/index#408).
+      patches = lib.optionals (lib.versionOlder ocaml.version "5.0") old.patches ++ [
+        (fetchpatch {
+          url = "https://github.com/mirage/index/commit/238b29d71b17dfde2396061d13c689853951be16.patch";
+          hash = "sha256-6kdM0w11zo+P/c2981LCE25ABaRxy4ZoMi9MUSrEdPA=";
+        })
+      ];
       postPatch = ''
         substituteInPlace test/unix/dune --replace-fail "logs.fmt" "logs.fmt logs.threaded"
       '';
@@ -1680,7 +1736,6 @@ with oself;
         url = "https://github.com/mirage/index/releases/download/1.7.0/index-1.7.0.tbz";
         hash = "sha256-eHSmtoiIyjrxzCUiYqG7rUY4i3js+p4gEJ2HTSjALLI=";
       };
-      patches = [ ];
       postPatch = "";
       minimalOCamlVersion = "5.0";
       propagatedBuildInputs = old.propagatedBuildInputs ++ [ jsonm ];
