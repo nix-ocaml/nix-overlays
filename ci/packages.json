@@ -1,0 +1,47 @@
+{
+  "sets": [
+    { "id": "x86_64-linux.build_4_14", "flake": ".#hydraJobs.x86_64-linux.build_4_14" },
+    { "id": "x86_64-linux.build_5_1", "flake": ".#hydraJobs.x86_64-linux.build_5_1" },
+    { "id": "x86_64-linux.build_5_2", "flake": ".#hydraJobs.x86_64-linux.build_5_2" },
+    { "id": "x86_64-linux.build_5_5", "flake": ".#hydraJobs.x86_64-linux.build_5_5" },
+    { "id": "x86_64-linux.build_5_5_fp", "flake": ".#hydraJobs.x86_64-linux.build_5_5_fp" },
+    { "id": "x86_64-linux.build_5_5_no_flambda", "flake": ".#hydraJobs.x86_64-linux.build_5_5_no_flambda" },
+    { "id": "x86_64-linux.build_5_6", "flake": ".#hydraJobs.x86_64-linux.build_5_6" },
+    { "id": "aarch64-linux.build_5_5", "flake": ".#hydraJobs.aarch64-linux.build_5_5" },
+    { "id": "aarch64-linux.build_5_5_no_flambda", "flake": ".#hydraJobs.aarch64-linux.build_5_5_no_flambda" },
+    { "id": "aarch64-linux.build_5_6", "flake": ".#hydraJobs.aarch64-linux.build_5_6" },
+    { "id": "x86_64-linux.build_top-level-packages", "flake": ".#hydraJobs.x86_64-linux.build_top-level-packages" },
+    { "id": "aarch64-linux.build_top-level-packages", "flake": ".#hydraJobs.aarch64-linux.build_top-level-packages" },
+    { "id": "aarch64-darwin.build_top-level-packages", "flake": ".#hydraJobs.aarch64-darwin.build_top-level-packages" },
+    { "id": "aarch64-darwin.build_4_14", "flake": ".#hydraJobs.aarch64-darwin.build_4_14" },
+    { "id": "aarch64-darwin.build_5_2", "flake": ".#hydraJobs.aarch64-darwin.build_5_2" },
+    { "id": "aarch64-darwin.build_5_5", "flake": ".#hydraJobs.aarch64-darwin.build_5_5" },
+    { "id": "aarch64-darwin.build_5_5_fp", "flake": ".#hydraJobs.aarch64-darwin.build_5_5_fp" },
+    { "id": "aarch64-darwin.build_5_5_no_flambda", "flake": ".#hydraJobs.aarch64-darwin.build_5_5_no_flambda" },
+    { "id": "aarch64-darwin.build_5_6", "flake": ".#hydraJobs.aarch64-darwin.build_5_6" },
+    { "id": "x86_64-linux.arm64_4_14", "flake": ".#hydraJobs.x86_64-linux.arm64_4_14" },
+    { "id": "x86_64-linux.musl_4_14", "flake": ".#hydraJobs.x86_64-linux.musl_4_14" },
+    { "id": "x86_64-linux.arm64_5_3", "flake": ".#hydraJobs.x86_64-linux.arm64_5_3" },
+    { "id": "x86_64-linux.musl_5_3", "flake": ".#hydraJobs.x86_64-linux.musl_5_3" },
+    { "id": "x86_64-linux.arm64_5_5", "flake": ".#hydraJobs.x86_64-linux.arm64_5_5" },
+    { "id": "x86_64-linux.musl_5_5", "flake": ".#hydraJobs.x86_64-linux.musl_5_5" },
+    { "id": "x86_64-linux.arm64_5_6", "flake": ".#hydraJobs.x86_64-linux.arm64_5_6" },
+    { "id": "x86_64-linux.musl_5_6", "flake": ".#hydraJobs.x86_64-linux.musl_5_6" },
+    { "id": "aarch64-linux.arm64_5_5", "flake": ".#hydraJobs.aarch64-linux.arm64_5_5" },
+    { "id": "aarch64-linux.arm64_5_6", "flake": ".#hydraJobs.aarch64-linux.arm64_5_6" },
+    { "id": "x86_64-linux.mingw_5_4", "flake": ".#hydraJobs.x86_64-linux.mingw_5_4" },
+    { "id": "x86_64-linux.mingw_5_5", "flake": ".#hydraJobs.x86_64-linux.mingw_5_5" }
+  ],
+  "runners": { "aarch64-linux": "ubuntu-26.04-arm" },
+  "cache": {
+    "read": [
+      "https://anmonteiro.nix-cache.workers.dev",
+      "https://cache.nixos.org"
+    ],
+    "write": "s3://overlays?endpoint=https://7a53c28e9b7a91239f9ed42da04276bc.r2.cloudflarestorage.com&region=auto&compression=zstd&parallel-compression=true",
+    "publicKeys": [
+      "ocaml.nix-cache.com-1:/xI2h2+56rwFfKyyFVbkJSeGqSIYMC/Je+7XXqGKDIY="
+    ]
+  },
+  "nixConfig": "system-features = nixos-test benchmark big-parallel kvm\naccept-flake-config = true\n"
+}
