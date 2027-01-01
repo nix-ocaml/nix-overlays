@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write
 
 concurrency:
   group: shared-prerequisite-pilot-${{ github.ref }}
@@ -18,9 +19,9 @@ concurrency:
 jobs:
   build:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    uses: nix-ocaml/nix-ci-build/.github/workflows/build.yml@c35fe72bb4d9905dca5945a0c928102b494407c6
+    uses: nix-ocaml/nix-ci-build-action/.github/workflows/build.yml@083771bab6a1c4d75fe0141a67a3e51929eedd74
     with:
-      config: ci/shared-pilot/build.json
+      sets: ci/shared-pilot/build.json
     secrets:
       NIX_CACHE_SIGNING_KEY: ${{ secrets.R2_SIGNING_KEY }}
       AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
