@@ -70,7 +70,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: nix-ocaml/nix-ci-build
-          ref: 50c66a01ddb6c6a9738b99b9d7ab3e1a280cd34b
+          ref: 711928dbc775b218e5fa98a829e65ba9f981d84b
           path: .ci-reporter
           persist-credentials: false
           sparse-checkout: |
@@ -112,7 +112,7 @@ jobs:
             exec node .ci-reporter/live/run.mjs \
               --endpoint "$NIX_CI_LIVE_ENDPOINT" --report-url "$NIX_CI_LIVE_URL" \
               --name "$JOBSET" --system "${JOBSET%%.*}" --matrix "$NIX_CI_MATRIX" \
-              --report-dir nix-ci-build-report -- "$@"
+              --report-dir nix-ci-build-report --final-flush-ms 20000 -- "$@"
           fi
           unset ACTIONS_ID_TOKEN_REQUEST_URL ACTIONS_ID_TOKEN_REQUEST_TOKEN
           exec "$@"

@@ -20,6 +20,11 @@ bundled with the reusable workflow. The main [pipeline](../../.github/workflows/
 wraps the existing `nix-ci-build` command and keeps its original matrix and
 artifact uploads. Fork PRs skip that wrapper.
 
+After the builder exits the wrapper waits up to 20 seconds for outstanding
+events, returning as soon as the collector acknowledges them. A timeout
+leaves pending events in the build report artifact and preserves the
+builder's exit status.
+
 The repository variables `NIX_CI_LIVE_ENDPOINT` and `NIX_CI_LIVE_URL` select
 the trusted gRPC endpoint and dashboard URL. GitHub OIDC authenticates each
 job with `id-token: write`. Clear `NIX_CI_LIVE_ENDPOINT` to disable streaming.
