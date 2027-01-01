@@ -50,10 +50,10 @@ jobs:
         run: python3 scripts/report_site.py check-pages --repository "$GITHUB_REPOSITORY"
       - name: Set up Nix
         if: ${{ steps.pages.outputs.enabled == 'true' }}
-        uses: cachix/install-nix-action@v31
+        uses: cachix/install-nix-action@v32
       - name: Build the trusted report renderer
         if: ${{ steps.pages.outputs.enabled == 'true' }}
-        run: nix build --option access-tokens '' --accept-flake-config .#ocaml-ng.ocamlPackages_5_5.nix-ci-build --out-link report-renderer
+        run: nix build --option access-tokens '' --accept-flake-config '.#ocaml-ng.ocamlPackages_5_6.nix-ci-build^out' --out-link report-renderer
       - name: Assemble report archive
         if: ${{ steps.pages.outputs.enabled == 'true' }}
         id: site
