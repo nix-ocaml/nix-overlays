@@ -19,7 +19,7 @@ concurrency:
 jobs:
   build:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    uses: nix-ocaml/nix-ci-build/.github/workflows/build.yml@a292d0efa0328d58e35e35e28fef617678fd01ff
+    uses: nix-ocaml/nix-ci-build/.github/workflows/build.yml@d51bc5d094f67afc7ac331bde94e5838a5a8afa0
     with:
       config: ci/shared-pilot/smoke.json
     secrets:

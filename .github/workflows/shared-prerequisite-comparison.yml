@@ -15,7 +15,7 @@ defaults:
     shell: bash
 
 env:
-  NIX_CI_BUILD_REV: 357fd555027d35ad8f5f4d047f97cc75de8d11e9
+  NIX_CI_BUILD_REV: 82a53995952258357584c17db34d8a2b324d6679
 
 jobs:
   compare:
@@ -47,7 +47,7 @@ jobs:
           started = time.time()
           metadata = {'startedAt': started, 'status': 'failed'}
           try:
-              reference = 'github:nix-ocaml/nix-ci-build/' + os.environ['NIX_CI_BUILD_REV']
+              reference = 'github:nix-ocaml/nix-ci-build/' + os.environ['NIX_CI_BUILD_REV'] + '#default^out'
               tool = subprocess.check_output([
                   'nix', 'build', '--accept-flake-config', '-L', '--no-link', '--print-out-paths', reference,
               ], text=True).strip()
