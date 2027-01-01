@@ -44,9 +44,11 @@ consumers can use them. Normal Nix signature verification remains enabled.
 
 All four roots were cached in the initial pilot. Both worker matrices skipped
 correctly and the combined report recorded no builds. That validates the warm
-path, not a native/musl speedup. A completely cold four-scope plan currently has
-about 2.61 GiB of prerequisite NAR content, so the 2 GiB guard intentionally
-refuses it. The smaller controlled musl comparison below fits the budget.
+path, not a native/musl speedup. At that revision, a completely cold four-scope
+plan had about 2.61 GiB of prerequisite NAR content, so the 2 GiB guard
+intentionally refused it. The smaller controlled musl comparison below fit
+the budget. These sizes depend on the package revision; the same limits apply
+after each update.
 
 The reusable workflow retains the portable plan, guard evidence, builder
 bootstrap timings, worker reports and logs, and a combined HTML/JSON report.
