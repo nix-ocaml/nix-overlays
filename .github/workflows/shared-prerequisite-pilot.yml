@@ -18,7 +18,7 @@ concurrency:
 jobs:
   build:
     if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
-    uses: nix-ocaml/nix-ci-build/.github/workflows/build.yml@d51bc5d094f67afc7ac331bde94e5838a5a8afa0
+    uses: nix-ocaml/nix-ci-build/.github/workflows/build.yml@c35fe72bb4d9905dca5945a0c928102b494407c6
     with:
       config: ci/shared-pilot/build.json
     secrets:

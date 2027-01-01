@@ -3,7 +3,7 @@
 The [pilot workflow](../../.github/workflows/shared-prerequisite-pilot.yml)
 contains one reusable-workflow call. [build.json](build.json) supplies all four
 package sets, runner labels, read/write caches, and the pilot's work limits.
-The [reusable workflow](https://github.com/nix-ocaml/nix-ci-build/pull/17) handles planning, the two dynamic matrices, signed builder
+The [reusable workflow](https://github.com/nix-ocaml/nix-ci-build/pull/17) handles planning, dynamic matrices, signed builder
 reuse, plan transfer, failure handling, and combined reports. Adding a set does
 not require another workflow job.
 
@@ -59,15 +59,16 @@ time and bootstrap cost should be assessed separately.
 
 [shared-prerequisite-smoke.yml](../../.github/workflows/shared-prerequisite-smoke.yml)
 calls the same reusable workflow with [smoke.json](smoke.json). Its no-input
-[fixture flake](fixture/flake.nix) contains two tiny roots consuming different
-outputs of one shared derivation. The initial cold run should build exactly
-three derivations through one prerequisite job and two package jobs, publishing
-them to the existing signed R2 cache. A rerun should find them cached and skip
-both matrices. It does not delete cache entries or force invalidation.
+[fixture flake](fixture/flake.nix) contains an independent package and two roots
+consuming different outputs of one shared derivation. On a cold run, the
+independent package can start alongside the shared producer. The producer
+verifies both archives through the public cache before the two consumers
+import their inputs. The four derivations publish to the existing signed R2
+cache. A warm rerun should skip all worker matrices.
 
 Only this fixture uses `/bin/sh` with `sandbox = false`; its script uses shell
 builtins and has no external dependency closure. The smoke configuration allows
-only the three fixture derivations and at most 1 MiB of cached prerequisites.
+only the four fixture derivations and at most 1 MiB of cached prerequisites.
 Signature verification and signed publication are unchanged. The real-package
 configuration does not disable sandboxing. This test checks workflow execution,
 not package-build performance.

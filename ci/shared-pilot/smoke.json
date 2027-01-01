@@ -1,5 +1,6 @@
 {
   "sets": [
+    { "id": "independent", "flake": "./ci/shared-pilot/fixture#independent" },
     { "id": "first", "flake": "./ci/shared-pilot/fixture#first" },
     { "id": "second", "flake": "./ci/shared-pilot/fixture#second" }
   ],
@@ -12,9 +13,10 @@
   },
   "nixConfig": "sandbox = false\n",
   "limits": {
-    "maxBuilds": 3,
+    "maxBuilds": 4,
     "maxBoundaryNarBytes": 1048576,
     "allowedDerivations": [
+      "./ci/shared-pilot/fixture#independent",
       "./ci/shared-pilot/fixture#first",
       "./ci/shared-pilot/fixture#second",
       "./ci/shared-pilot/fixture#shared"

@@ -15,7 +15,7 @@ defaults:
     shell: bash
 
 env:
-  NIX_CI_BUILD_REV: 82a53995952258357584c17db34d8a2b324d6679
+  NIX_CI_BUILD_REV: c35fe72bb4d9905dca5945a0c928102b494407c6
 
 jobs:
   compare:
