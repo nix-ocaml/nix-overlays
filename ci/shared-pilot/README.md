@@ -3,15 +3,33 @@
 The [pilot workflow](../../.github/workflows/shared-prerequisite-pilot.yml)
 contains one reusable-workflow call. [build.json](build.json) supplies all four
 package sets, runner labels, read/write caches, and the pilot's work limits.
-The [reusable workflow](https://github.com/nix-ocaml/nix-ci-build/pull/17) handles planning, dynamic matrices, signed builder
+The [reusable workflow](https://github.com/nix-ocaml/nix-ci-build-action)
+handles planning, dynamic matrices, signed builder
 reuse, plan transfer, failure handling, and combined reports. Adding a set does
 not require another workflow job.
 
 The caller maps the existing `R2_SIGNING_KEY`, `R2_ACCESS_KEY_ID`, and
-`R2_SECRET_ACESS_KEY` secrets once. Only same-repository PRs can run it; manual
-runs become available when the workflow reaches the default branch. The
-production `pipeline.yml` and `ci.sh` remain separate, with no new root flake
-inputs.
+`R2_SECRET_ACESS_KEY` secrets once. Both the pilot and the smoke test run
+on manual dispatch and on relevant same-repository PRs.
+
+## Live build reports
+
+Open the [dashboard](https://nix-ci-build-live.fly.dev/) or follow the live
+report link in a job summary. The pilot and smoke test use the reporter
+bundled with the reusable workflow. The main [pipeline](../../.github/workflows/pipeline.yml)
+wraps the existing `nix-ci-build` command and keeps its original matrix and
+artifact uploads. Fork PRs skip that wrapper.
+
+After the builder exits the wrapper waits up to 20 seconds for outstanding
+events, returning as soon as the collector acknowledges them. A timeout
+leaves pending events in the build report artifact and preserves the
+builder's exit status.
+
+The repository variables `NIX_CI_LIVE_ENDPOINT` and `NIX_CI_LIVE_URL` select
+the trusted gRPC endpoint and dashboard URL. GitHub OIDC authenticates each
+job with `id-token: write`. Clear `NIX_CI_LIVE_ENDPOINT` to disable streaming.
+The GitHub App can still show workflow jobs and steps. The controlled
+comparison and local `ci.sh` run without a reporter.
 
 ## Bounded real package sets
 

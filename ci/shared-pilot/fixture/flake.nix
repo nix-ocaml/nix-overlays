@@ -10,7 +10,7 @@
         name: dependencies: outputs:
         derivation {
           inherit dependencies outputs;
-          name = "nix-ci-shared-workflow-v2-${name}";
+          name = "nix-ci-shared-workflow-v4-${name}";
           system = "x86_64-linux";
           builder = "/bin/sh";
           args = [
