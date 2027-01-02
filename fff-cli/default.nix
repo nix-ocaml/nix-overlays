@@ -19,15 +19,15 @@ let
   fff-cli-src = fetchFromGitHub {
     owner = "anmonteiro";
     repo = "fff-cli";
-    rev = "80080c153fa4504559a8783e98ad21a5f9334ff1";
-    hash = "sha256-68zY4d5rimAqDYtC6kmbQ/tPqgGs/PHEqll0GeSUqUQ=";
+    rev = "6188fea7d24908905fa265041bfc3ef91777f86b";
+    hash = "sha256-tEEh9HVhducFFLwFdNY8iURtjqR3LsU/EpodchcerTg=";
   };
 
   fff-nvim-src = fetchFromGitHub {
     owner = "dmtrKovalenko";
     repo = "fff.nvim";
-    rev = "3a8d621eaaa938c72724d9b9c280cf9bbb749c0b";
-    hash = "sha256-DPC7Ou+GlRE2wndMFRezV/u3Hh5LfbGzaqY0wlJplw4=";
+    rev = "99e1ac5934fc1557d32e106a6018d738b70d8316";
+    hash = "sha256-Tr+gilBqgOXzh54YUcU2CGDFI0EOPR7yyrEYA1oHUmQ=";
   };
 
   fffVersion = "0.12.1";
