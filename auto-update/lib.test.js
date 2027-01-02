@@ -98,25 +98,54 @@ test("removed and renamed OCaml paths work without blob URLs", async () => {
   assert.deepEqual(commits.map((commit) => commit.sha), ["move", "remove"]);
 });
 
+test("Reason and Stog match by directory even without OCaml in the commit message", async () => {
+  const paths = [];
+  const github = {rest: {repos: {
+    compareCommitsWithBasehead: async () => ({data: {
+      commits: [change("reason", "reason: 3.17.3 → 3.18.0"), change("stog", "stog: update")],
+      files: [
+        {filename: "pkgs/development/compilers/reason/default.nix"},
+        {filename: "pkgs/development/compilers/reason/rtop.nix"},
+        {filename: "pkgs/new.nix", previous_filename: "pkgs/applications/misc/stog/default.nix"},
+      ],
+    }}),
+    listCommits: async ({path}) => {
+      paths.push(path);
+      return {data: [{sha: path === "pkgs/development/compilers/reason" ? "reason" : "stog"}]};
+    },
+  }}};
+  const {commits} = await get_ocaml_commits(github, "before", "after");
+  assert.deepEqual(paths, ["pkgs/development/compilers/reason", "pkgs/applications/misc/stog"]);
+  assert.deepEqual(commits.map(c => c.sha), ["reason", "stog"]);
+});
+
 test("unrelated changes need no path history requests", async () => {
   const github = {rest: {repos: {compareCommitsWithBasehead: async () => ({data: {
-    commits: [change("after")], files: [{filename: "pkgs/other.nix"}],
+    commits: [change("after")],
+    files: [
+      {filename: "pkgs/by-name/du/dune/package.nix"},
+      {filename: "pkgs/development/compilers/reason-other/default.nix"},
+    ],
   }})}}};
   assert.deepEqual(await get_ocaml_commits(github, "before", "after"), {commits: []});
 });
 
 test("a capped file list still checks the main OCaml package paths", async () => {
+  const paths = [];
   const github = {rest: {repos: {
     compareCommitsWithBasehead: async () => ({data: {
       commits: [change("mezzo", "mezzo: remove broken"), change("after")],
       files: Array.from({length: 300}, (_, i) => ({filename: `pkgs/by-name/${i}.nix`})),
     }}),
-    listCommits: async ({path}) => ({
-      data: path === "pkgs/top-level/ocaml-packages.nix" ? [{sha: "mezzo"}] : [],
-    }),
+    listCommits: async ({path}) => {
+      paths.push(path);
+      return {data: path === "pkgs/top-level/ocaml-packages.nix" ? [{sha: "mezzo"}] : []};
+    },
   }}};
   const {commits} = await get_ocaml_commits(github, "before", "after");
   assert.deepEqual(commits.map(c => c.sha), ["mezzo"]);
+  assert.ok(paths.includes("pkgs/development/compilers/reason"));
+  assert.ok(paths.includes("pkgs/applications/misc/stog"));
 });
 
 test("path history retries transient errors and propagates permanent failures", async (t) => {

@@ -78,11 +78,17 @@ function get_commits(
 }
 
 function ocaml_paths(files) {
+  // These ocamlPackages directories have no "ocaml" component in their paths.
+  const extra_dirs = [
+    "pkgs/development/compilers/reason",
+    "pkgs/applications/misc/stog",
+  ];
   const paths = new Set();
   for (const {filename, previous_filename} of files) {
     for (const name of [filename, previous_filename]) {
       // Share a history query for everything under the first OCaml directory.
-      const path = name?.match(/^.*?ocaml[^/]*/i)?.[0];
+      const path = extra_dirs.find(dir => name?.startsWith(`${dir}/`))
+        ?? name?.match(/^.*?ocaml[^/]*/i)?.[0];
       if (path) paths.add(path);
     }
   }
@@ -92,6 +98,7 @@ function ocaml_paths(files) {
     paths.add("pkgs/development/ocaml-modules");
     paths.add("pkgs/development/compilers/ocaml");
     paths.add("pkgs/top-level/ocaml-packages.nix");
+    for (const dir of extra_dirs) paths.add(dir);
   }
   return paths;
 }
