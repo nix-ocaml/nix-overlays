@@ -15,12 +15,13 @@ on manual dispatch and on relevant same-repository PRs.
 ## Live build reports
 
 Open the [dashboard](https://nix-ci-build-live.fly.dev/) or follow the live
-report link in a job summary. The pilot and smoke test use the reporter
-bundled with the reusable workflow. The main [pipeline](../../.github/workflows/pipeline.yml)
-wraps the existing `nix-ci-build` command and keeps its original matrix and
-artifact uploads. Fork PRs skip that wrapper.
+report link in a job summary. The [main pipeline](../../.github/workflows/pipeline.yml)
+passes [all package sets](../packages.json) to the same reusable workflow
+as the pilot and smoke test. The planner evaluates them together and starts
+workers for missing outputs. Fork PRs use public read caches and signed
+artifacts, with live streaming disabled.
 
-After the builder exits the wrapper waits up to 20 seconds for outstanding
+After the builder exits the reporter waits up to 20 seconds for outstanding
 events, returning as soon as the collector acknowledges them. A timeout
 leaves pending events in the build report artifact and preserves the
 builder's exit status.
