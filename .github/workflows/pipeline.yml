@@ -28,7 +28,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
-    uses: nix-ocaml/nix-ci-build-action/.github/workflows/build.yml@0bb5d566e89835b57ac82cbe62bbac34730e17e4
+    uses: nix-ocaml/nix-ci-build-action/.github/workflows/build.yml@4dffb023cb5541981781abed8019980419397038
     with:
       sets: ci/packages.json
     secrets:
